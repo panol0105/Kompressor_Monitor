@@ -851,6 +851,18 @@ class KompressorMonitor extends IPSModule
         $months = is_array($months) ? $months : [];
         $history = is_array($history) ? $history : [];
 
+        // Verlauf bereinigen: unplausible Altwerte (z. B. aus Fehlzuordnungen) nicht weiter anzeigen
+        $limits = ['kW' => [-1, 20000], 'flow' => [0, 2000], 'p' => [0, 25]];
+
+        foreach ($history as &$h) {
+            foreach ($limits as $k => [$lo, $hi]) {
+                if (isset($h[$k]) && $h[$k] !== null && ($h[$k] < $lo || $h[$k] > $hi)) {
+                    $h[$k] = null;
+                }
+            }
+        }
+        unset($h);
+
         $firstRun = !isset($state['lastTime'], $state['shift'], $state['month']);
 
         if ($firstRun) {
@@ -1417,6 +1429,8 @@ class KompressorMonitor extends IPSModule
 
             if (abs($deviation) > 20) {
                 $flags[] = 'Σ Kompressoren weicht ' . self::N($deviation, 0) . ' % von SAM-Leistung ab';
+                $this->issues[] = 'Σ Leistung Kompressoren (' . self::N($sumKW, 0) . ' kW) weicht ' . self::N($deviation, 0)
+                    . ' % von der SAM-Stationsleistung (' . self::N($s['kW'], 0) . ' kW) ab – Zuordnung der Leistungsvariablen prüfen';
             }
         }
 
