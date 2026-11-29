@@ -22,8 +22,24 @@
                     "delete": true,
                     "changeOrder": true,
                     "columns": [
-                        { "caption": "Name", "name": "Name", "width": "150px", "add": "K1", "edit": { "type": "ValidationTextBox" } },
-                        { "caption": "Statuswort (SAM)", "name": "StatusVar", "width": "190px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "150px",
+                            "add": "K1",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Statuswort (SAM)",
+                            "name": "StatusVar",
+                            "width": "190px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
                         {
                             "caption": "Byte",
                             "name": "Byte",
@@ -32,18 +48,84 @@
                             "edit": {
                                 "type": "Select",
                                 "options": [
-                                    { "caption": "High-Byte (K1, K3, K5 …)", "value": 1 },
-                                    { "caption": "Low-Byte (K2, K4, K6 …)", "value": 0 }
+                                    {
+                                        "caption": "High-Byte (K1, K3, K5 …)",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "Low-Byte (K2, K4, K6 …)",
+                                        "value": 0
+                                    }
                                 ]
                             }
                         },
-                        { "caption": "Komm.-Nr.", "name": "CommNo", "width": "90px", "add": 0, "edit": { "type": "NumberSpinner", "minimum": 0, "maximum": 16 } },
-                        { "caption": "Energiezähler kWh", "name": "EnergyVar", "width": "190px", "add": 0, "edit": { "type": "SelectVariable" } },
-                        { "caption": "Leistung kW", "name": "PowerVar", "width": "190px", "add": 0, "edit": { "type": "SelectVariable" } },
-                        { "caption": "Liefermenge m³/min", "name": "FlowVar", "width": "190px", "add": 0, "edit": { "type": "SelectVariable" } },
-                        { "caption": "VET °C", "name": "VETVar", "width": "170px", "add": 0, "edit": { "type": "SelectVariable" } },
-                        { "caption": "Drehzahl rpm", "name": "RPMVar", "width": "170px", "add": 0, "edit": { "type": "SelectVariable" } },
-                        { "caption": "Nennleistung kW", "name": "RatedKW", "width": "auto", "add": 0, "edit": { "type": "NumberSpinner", "digits": 1, "minimum": 0 } }
+                        {
+                            "caption": "Komm.-Nr.",
+                            "name": "CommNo",
+                            "width": "90px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 16
+                            }
+                        },
+                        {
+                            "caption": "Energiezähler kWh",
+                            "name": "EnergyVar",
+                            "width": "190px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Leistung kW",
+                            "name": "PowerVar",
+                            "width": "190px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Liefermenge m³/min",
+                            "name": "FlowVar",
+                            "width": "190px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "VET °C",
+                            "name": "VETVar",
+                            "width": "170px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Drehzahl rpm",
+                            "name": "RPMVar",
+                            "width": "170px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Nennleistung kW",
+                            "name": "RatedKW",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "digits": 1,
+                                "minimum": 0
+                            }
+                        }
                     ]
                 }
             ]
@@ -52,24 +134,73 @@
             "type": "ExpansionPanel",
             "caption": "Station (SIGMA AIR MANAGER 4.0)",
             "items": [
-                { "type": "Label", "caption": "Einheiten wie von der Modbus-Vorlage angelegt: bar, m³/min, kW, kWh, m³, kW/(m³/min). Nicht vorhandene Werte auf 0 lassen." },
-                { "type": "SelectVariable", "name": "StPressureVar", "caption": "Netzdruck (bar) · ID 46" },
-                { "type": "SelectVariable", "name": "StFlowVar", "caption": "Liefervolumenstrom (m³/min) · ID 48" },
-                { "type": "SelectVariable", "name": "StPowerVar", "caption": "Elektrische Leistung (kW) · ID 50" },
-                { "type": "SelectVariable", "name": "StVolumeVar", "caption": "Gesamtliefervolumen (m³, Zähler) · ID 52" },
-                { "type": "SelectVariable", "name": "StEnergyVar", "caption": "Elektrische Gesamtarbeit (kWh, Zähler) · ID 54" },
-                { "type": "SelectVariable", "name": "StSpecificVar", "caption": "Spezifische Leistung aktuell (kW/(m³/min)) · ID 56" },
-                { "type": "SelectVariable", "name": "StCommVar", "caption": "Kommunikationsstörung Kompressoren (Wort) · ID 58" },
-                { "type": "SelectVariable", "name": "StStatusVar", "caption": "Stationsstatus (Wort) · ID 59" },
-                { "type": "SelectVariable", "name": "StPANumberVar", "caption": "PA-Nummer (muss 0 sein) · ID 47" },
-                { "type": "SelectVariable", "name": "ProductionVar", "caption": "Optional: Produktion läuft (bool) – für Leckagemessung bei Stillstand" },
+                {
+                    "type": "Label",
+                    "caption": "Einheiten wie von der Modbus-Vorlage angelegt: bar, m³/min, kW, kWh, m³, kW/(m³/min). Nicht vorhandene Werte auf 0 lassen."
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StPressureVar",
+                    "caption": "Netzdruck (bar) · ID 46"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StFlowVar",
+                    "caption": "Liefervolumenstrom (m³/min) · ID 48"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StPowerVar",
+                    "caption": "Elektrische Leistung (kW) · ID 50"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StVolumeVar",
+                    "caption": "Gesamtliefervolumen (m³, Zähler) · ID 52"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StEnergyVar",
+                    "caption": "Elektrische Gesamtarbeit (kWh, Zähler) · ID 54"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StSpecificVar",
+                    "caption": "Spezifische Leistung aktuell (kW/(m³/min)) · ID 56"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StCommVar",
+                    "caption": "Kommunikationsstörung Kompressoren (Wort) · ID 58"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StStatusVar",
+                    "caption": "Stationsstatus (Wort) · ID 59"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "StPANumberVar",
+                    "caption": "PA-Nummer (muss 0 sein) · ID 47"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "ProductionVar",
+                    "caption": "Optional: Produktion läuft (bool) – für Leckagemessung bei Stillstand"
+                },
                 {
                     "type": "Select",
                     "name": "StationEnergySource",
                     "caption": "Energie Station",
                     "options": [
-                        { "caption": "Summe der Kompressoren (Zähler)", "value": 0 },
-                        { "caption": "SAM Gesamtarbeit (ID 54)", "value": 1 }
+                        {
+                            "caption": "Summe der Kompressoren (Zähler)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "SAM Gesamtarbeit (ID 54)",
+                            "value": 1
+                        }
                     ]
                 }
             ]
@@ -78,7 +209,10 @@
             "type": "ExpansionPanel",
             "caption": "Trockner (optional)",
             "items": [
-                { "type": "Label", "caption": "D1/D2 = ID 42, D3/D4 = ID 43 … ungerade Trockner = High-Byte, gerade = Low-Byte." },
+                {
+                    "type": "Label",
+                    "caption": "D1/D2 = ID 42, D3/D4 = ID 43 … ungerade Trockner = High-Byte, gerade = Low-Byte."
+                },
                 {
                     "type": "List",
                     "name": "Dryers",
@@ -87,8 +221,24 @@
                     "add": true,
                     "delete": true,
                     "columns": [
-                        { "caption": "Name", "name": "Name", "width": "200px", "add": "Trockner 1", "edit": { "type": "ValidationTextBox" } },
-                        { "caption": "Statuswort (SAM)", "name": "StatusVar", "width": "220px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "200px",
+                            "add": "Trockner 1",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Statuswort (SAM)",
+                            "name": "StatusVar",
+                            "width": "220px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
                         {
                             "caption": "Byte",
                             "name": "Byte",
@@ -97,8 +247,14 @@
                             "edit": {
                                 "type": "Select",
                                 "options": [
-                                    { "caption": "High-Byte (D1, D3 …)", "value": 1 },
-                                    { "caption": "Low-Byte (D2, D4 …)", "value": 0 }
+                                    {
+                                        "caption": "High-Byte (D1, D3 …)",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "Low-Byte (D2, D4 …)",
+                                        "value": 0
+                                    }
                                 ]
                             }
                         }
@@ -108,43 +264,321 @@
         },
         {
             "type": "ExpansionPanel",
+            "caption": "EnPI nach ISO 50001 / ISO 50006",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "EnPI-Grenze: Druckluftstation. Bezugszeitraum: Produktionstag (Früh + Spät + Nacht). Relevante Variable: Liefermenge V; optional Umgebungstemperatur T und Netzdruck p."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Messung bevorzugen: ein gemessener Volumenzähler/Durchfluss ersetzt die SAM-Liefermenge (kann aus Lastzeit × Nennliefermenge berechnet sein) als Bezugsgröße."
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "MeasVolumeVar",
+                    "caption": "Volumenzähler Druckluft (m³, fortlaufend) – optional"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "MeasFlowVar",
+                    "caption": "Volumenstrom Druckluft gemessen (m³/min) – optional"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "AmbientTempVar",
+                    "caption": "Umgebungs-/Ansaugtemperatur (°C) – optional"
+                },
+                {
+                    "type": "Select",
+                    "name": "EnPIModel",
+                    "caption": "EnB-Modell",
+                    "options": [
+                        {
+                            "caption": "Verhältnis kWh/m³ (nur ohne nennenswerte Grundlast)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Lineare Regression (empfohlen)",
+                            "value": 1
+                        }
+                    ]
+                },
+                {
+                    "type": "Select",
+                    "name": "EnPIVars",
+                    "caption": "Relevante Variablen (Regression)",
+                    "options": [
+                        {
+                            "caption": "Liefermenge V",
+                            "value": 0
+                        },
+                        {
+                            "caption": "V + Temperatur T",
+                            "value": 1
+                        },
+                        {
+                            "caption": "V + Netzdruck p",
+                            "value": 2
+                        },
+                        {
+                            "caption": "V + T + p",
+                            "value": 3
+                        }
+                    ]
+                },
+                {
+                    "type": "SelectDate",
+                    "name": "BaselineStart",
+                    "caption": "EnB-Zeitraum Beginn"
+                },
+                {
+                    "type": "SelectDate",
+                    "name": "BaselineEnd",
+                    "caption": "EnB-Zeitraum Ende"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "MinCoverage",
+                    "caption": "Tag gültig ab Abdeckung",
+                    "suffix": "%",
+                    "minimum": 50,
+                    "maximum": 100
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "MinR2",
+                    "caption": "Gütekriterium R² mindestens",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "MaxCV",
+                    "caption": "Gütekriterium CV(RMSE) höchstens",
+                    "suffix": "%",
+                    "digits": 0,
+                    "minimum": 1,
+                    "maximum": 100
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "PressureTolerance",
+                    "caption": "Hinweis statischer Faktor ab Druckänderung",
+                    "suffix": "bar",
+                    "digits": 2,
+                    "minimum": 0.05
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ReportDays",
+                    "caption": "Tage im EnPI-Bericht",
+                    "minimum": 5,
+                    "maximum": 31
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "EnPILogging",
+                    "caption": "EnPI-Variablen in der Archivsteuerung loggen"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "EnPICsv",
+                    "caption": "Tagesjournal und Ereignisprotokoll als CSV (Symcon-Verzeichnis /enpi)"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "caption": "Einstellungen",
             "items": [
-                { "type": "ValidationTextBox", "name": "Title", "caption": "Titel" },
-                { "type": "NumberSpinner", "name": "PricePerKWh", "caption": "Strompreis", "suffix": "€/kWh", "digits": 4, "minimum": 0 },
-                { "type": "NumberSpinner", "name": "ShiftStart", "caption": "Beginn Frühschicht (Stunde, 3 × 8 h)", "minimum": 0, "maximum": 7 },
-                { "type": "NumberSpinner", "name": "Interval", "caption": "Messwertverarbeitung", "suffix": "s", "minimum": 5 },
-                { "type": "NumberSpinner", "name": "HtmlRefresh", "caption": "HTML-Aktualisierung", "suffix": "s", "minimum": 10 },
-                { "type": "NumberSpinner", "name": "MaxGap", "caption": "Max. Abstand zweier Messungen (sonst Messlücke)", "suffix": "s", "minimum": 30 },
-                { "type": "NumberSpinner", "name": "StaleSeconds", "caption": "Messwert veraltet nach (0 = aus)", "suffix": "s", "minimum": 0 },
-                { "type": "NumberSpinner", "name": "Days", "caption": "Tage in der Schichttabelle", "minimum": 1, "maximum": 10 },
-                { "type": "NumberSpinner", "name": "MonthRows", "caption": "Monate in der Monatstabelle", "minimum": 3, "maximum": 24 },
-                { "type": "NumberSpinner", "name": "ChartHours", "caption": "Verlauf", "suffix": "h", "minimum": 1, "maximum": 24 },
-                { "type": "NumberSpinner", "name": "ArchiveShifts", "caption": "Gespeicherte Schichten", "minimum": 30, "maximum": 400 },
-                { "type": "NumberSpinner", "name": "ArchiveMonths", "caption": "Gespeicherte Monate", "minimum": 12, "maximum": 120 },
-                { "type": "Label", "caption": "Ohne Statuswort: Zustand aus Leistung / Nennleistung (Schwellen in %)." },
-                { "type": "NumberSpinner", "name": "IdleThresholdPct", "caption": "Leerlauf ab", "suffix": "%", "digits": 0, "minimum": 1, "maximum": 60 },
-                { "type": "NumberSpinner", "name": "LoadThresholdPct", "caption": "Last ab", "suffix": "%", "digits": 0, "minimum": 10, "maximum": 95 },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "Title",
+                    "caption": "Titel"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "PricePerKWh",
+                    "caption": "Strompreis",
+                    "suffix": "€/kWh",
+                    "digits": 4,
+                    "minimum": 0
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ShiftStart",
+                    "caption": "Beginn Frühschicht (Stunde, 3 × 8 h)",
+                    "minimum": 0,
+                    "maximum": 7
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "Interval",
+                    "caption": "Messwertverarbeitung",
+                    "suffix": "s",
+                    "minimum": 5
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "HtmlRefresh",
+                    "caption": "HTML-Aktualisierung",
+                    "suffix": "s",
+                    "minimum": 10
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "MaxGap",
+                    "caption": "Max. Abstand zweier Messungen (sonst Messlücke)",
+                    "suffix": "s",
+                    "minimum": 30
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "StaleSeconds",
+                    "caption": "Messwert veraltet nach (0 = aus)",
+                    "suffix": "s",
+                    "minimum": 0
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "Days",
+                    "caption": "Tage in der Schichttabelle",
+                    "minimum": 1,
+                    "maximum": 10
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "MonthRows",
+                    "caption": "Monate in der Monatstabelle",
+                    "minimum": 3,
+                    "maximum": 24
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ChartHours",
+                    "caption": "Verlauf",
+                    "suffix": "h",
+                    "minimum": 1,
+                    "maximum": 24
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ArchiveShifts",
+                    "caption": "Gespeicherte Schichten",
+                    "minimum": 30,
+                    "maximum": 400
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ArchiveMonths",
+                    "caption": "Gespeicherte Monate",
+                    "minimum": 12,
+                    "maximum": 120
+                },
+                {
+                    "type": "Label",
+                    "caption": "Ohne Statuswort: Zustand aus Leistung / Nennleistung (Schwellen in %)."
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "IdleThresholdPct",
+                    "caption": "Leerlauf ab",
+                    "suffix": "%",
+                    "digits": 0,
+                    "minimum": 1,
+                    "maximum": 60
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "LoadThresholdPct",
+                    "caption": "Last ab",
+                    "suffix": "%",
+                    "digits": 0,
+                    "minimum": 10,
+                    "maximum": 95
+                },
                 {
                     "type": "Select",
                     "name": "Font",
                     "caption": "Schrift Poppins",
                     "options": [
-                        { "caption": "Lokal (webfront/user/fonts/)", "value": "lokal" },
-                        { "caption": "Google Fonts (Internet nötig)", "value": "google" },
-                        { "caption": "Systemschrift", "value": "system" }
+                        {
+                            "caption": "Lokal (webfront/user/fonts/)",
+                            "value": "lokal"
+                        },
+                        {
+                            "caption": "Google Fonts (Internet nötig)",
+                            "value": "google"
+                        },
+                        {
+                            "caption": "Systemschrift",
+                            "value": "system"
+                        }
                     ]
                 }
             ]
         }
     ],
     "actions": [
-        { "type": "Button", "caption": "Jetzt aktualisieren", "onClick": "KMON_Update($id);" },
-        { "type": "Button", "caption": "Dashboard neu zeichnen", "onClick": "KMON_Render($id);" },
-        { "type": "Button", "caption": "Archiv & Zustand zurücksetzen", "confirm": "Alle Schicht- und Monatsdaten werden gelöscht. Fortfahren?", "onClick": "KMON_ResetData($id);" }
+        {
+            "type": "Button",
+            "caption": "Jetzt aktualisieren",
+            "onClick": "KMON_Update($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Dashboard neu zeichnen",
+            "onClick": "KMON_Render($id);"
+        },
+        {
+            "type": "Label",
+            "caption": "EnPI / energetische Ausgangsbasis (EnB)"
+        },
+        {
+            "type": "Button",
+            "caption": "EnB berechnen (Vorschau)",
+            "onClick": "echo KMON_CalcBaseline($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "EnB festschreiben",
+            "confirm": "Die EnB wird mit Zeitstempel festgeschrieben und protokolliert. Eine bestehende EnB wird ersetzt. Fortfahren?",
+            "onClick": "echo KMON_FixBaseline($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "EnPI-Tage als CSV exportieren",
+            "onClick": "echo KMON_ExportEnPI($id);"
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "ImportPath",
+            "caption": "Pfad Import-CSV (Datum; Energie kWh; Liefermenge m³; Druck bar; Temperatur °C)"
+        },
+        {
+            "type": "Button",
+            "caption": "Tageswerte importieren",
+            "onClick": "echo KMON_ImportDays($id, $ImportPath);"
+        },
+        {
+            "type": "Button",
+            "caption": "Archiv & Zustand zurücksetzen",
+            "confirm": "Schicht-, Monats- und EnPI-Tagesdaten werden gelöscht (EnB bleibt). Fortfahren?",
+            "onClick": "KMON_ResetData($id);"
+        }
     ],
     "status": [
-        { "code": 102, "icon": "active", "caption": "Aktiv" },
-        { "code": 104, "icon": "inactive", "caption": "Keine Kompressoren konfiguriert" }
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Aktiv"
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "Keine Kompressoren konfiguriert"
+        }
     ]
 }

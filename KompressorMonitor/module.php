@@ -58,11 +58,29 @@ class KompressorMonitor extends IPSModule
         'LoadShift', 'IdleEnergyMonth', 'StartsShift'
     ];
 
+    // Ident => [Name, Profil, Position] – werden einmal je Tagesabschluss gesetzt und archiviert
+    private const ENPI_VARS = [
+        'EnPI_EnergyDay' => ['EnPI Tag: Energie', 'KMON.kWh', 40],
+        'EnPI_VolumeDay' => ['EnPI Tag: Liefermenge', 'KMON.m3', 41],
+        'EnPI_SpecDay' => ['EnPI Tag: spez. Energie', 'KMON.kWhm3', 42],
+        'EnPI_ExpectedDay' => ['EnPI Tag: Energie erwartet (EnB)', 'KMON.kWh', 43],
+        'EnPI_IndexDay' => ['EnPI Tag: Index Ist / EnB', 'KMON.Index', 44],
+        'EnPI_SavingDay' => ['EnPI Tag: Einsparung', 'KMON.kWh', 45],
+        'EnPI_SpecMonth' => ['EnPI Monat: spez. Energie', 'KMON.kWhm3', 46],
+        'EnPI_IndexMonth' => ['EnPI Monat: Index Ist / EnB', 'KMON.Index', 47],
+        'EnPI_SavingMonth' => ['EnPI Monat: Einsparung', 'KMON.kWh', 48],
+        'EnPI_SavingCum' => ['EnPI: kumulierte Einsparung seit EnB', 'KMON.kWh', 49]
+    ];
+
     /** Hinweise zur Datenqualität während eines Laufs */
     private $issues = [];
 
     /** veraltete Messwerte während eines Laufs */
     private $stale = [];
+
+    /** Datenquellen des aktuellen Laufs (für EnPI-Dokumentation) */
+    private $srcE = '';
+    private $srcV = '';
 
 
     // ============================================
@@ -107,7 +125,27 @@ class KompressorMonitor extends IPSModule
         $this->RegisterPropertyFloat('LoadThresholdPct', 45);
         $this->RegisterPropertyString('Font', 'lokal');
 
+        // EnPI (ISO 50001 / ISO 50006)
+        $this->RegisterPropertyInteger('MeasVolumeVar', 0);
+        $this->RegisterPropertyInteger('MeasFlowVar', 0);
+        $this->RegisterPropertyInteger('AmbientTempVar', 0);
+        $this->RegisterPropertyInteger('EnPIModel', 1);
+        $this->RegisterPropertyInteger('EnPIVars', 0);
+        $this->RegisterPropertyString('BaselineStart', '');
+        $this->RegisterPropertyString('BaselineEnd', '');
+        $this->RegisterPropertyInteger('MinCoverage', 95);
+        $this->RegisterPropertyFloat('MinR2', 0.75);
+        $this->RegisterPropertyFloat('MaxCV', 20);
+        $this->RegisterPropertyFloat('PressureTolerance', 0.3);
+        $this->RegisterPropertyInteger('ReportDays', 14);
+        $this->RegisterPropertyBoolean('EnPILogging', true);
+        $this->RegisterPropertyBoolean('EnPICsv', true);
+
         // Gespeicherte Daten
+        $this->RegisterAttributeString('EnPIDays', '[]');
+        $this->RegisterAttributeString('Baseline', '{}');
+        $this->RegisterAttributeString('EnPIConfigHash', '');
+        $this->RegisterAttributeString('EnPIEvents', '[]');
         $this->RegisterAttributeString('State', '{}');
         $this->RegisterAttributeString('Archive', '[]');
         $this->RegisterAttributeString('MonthArchive', '[]');
@@ -145,6 +183,17 @@ class KompressorMonitor extends IPSModule
         $this->RegisterVariableFloat('IdleShareMonth', 'Station: Leerlaufenergie Monat', 'KMON.Pct', 24);
         $this->RegisterVariableFloat('ForecastMonth', 'Station: Prognose Monat', 'KMON.kWh', 25);
         $this->RegisterVariableFloat('BaseLoad', 'Station: Grundlast / Leckage', 'KMON.m3min', 26);
+
+        // ---------- EnPI ----------
+        $this->RegisterVariableString('EnPIReport', 'EnPI – Bericht', '~HTMLBox', 4);
+        $this->RegisterVariableString('EnPIStatus', 'EnPI: Status', '', 5);
+
+        foreach (self::ENPI_VARS as $ident => $def) {
+            $this->RegisterVariableFloat($ident, $def[0], $def[1], $def[2]);
+        }
+
+        $this->SetupArchive(array_keys(self::ENPI_VARS));
+        $this->LogConfigChange();
 
         // ---------- Kompressoren ----------
         $comps = $this->Compressors();
@@ -240,6 +289,8 @@ class KompressorMonitor extends IPSModule
         $this->WriteAttributeString('Archive', '[]');
         $this->WriteAttributeString('MonthArchive', '[]');
         $this->WriteAttributeString('History', '[]');
+        $this->WriteAttributeString('EnPIDays', '[]');
+        $this->LogEvent('Daten zurückgesetzt', 'Schicht-, Monats- und EnPI-Tagesdaten gelöscht (Baseline bleibt)');
 
         $this->Run(true);
     }
@@ -340,7 +391,8 @@ class KompressorMonitor extends IPSModule
             'KMON.kWhm3' => [' kWh/m³', 3],
             'KMON.EUR' => [' €', 2],
             'KMON.Pct' => [' %', 1],
-            'KMON.bar' => [' bar', 2]
+            'KMON.bar' => [' bar', 2],
+            'KMON.Index' => ['', 3]
         ];
 
         foreach ($float as $name => $def) {
@@ -436,7 +488,9 @@ class KompressorMonitor extends IPSModule
                 'pMin' => null,
                 'pMax' => null,
                 'leakM3' => 0.0,
-                'leakT' => 0
+                'leakT' => 0,
+                'aSum' => 0.0,
+                'aT' => 0
             ],
             'c' => []
         ];
@@ -567,6 +621,10 @@ class KompressorMonitor extends IPSModule
             'comm' => $this->ReadWord($this->ReadPropertyInteger('StCommVar'), 'Kommunikationsstatus'),
             'pa' => $this->ReadVar($this->ReadPropertyInteger('StPANumberVar'), 'PA-Nummer')
         ];
+
+        $s['amb'] = $this->ReadVar($this->ReadPropertyInteger('AmbientTempVar'), 'Umgebungstemperatur');
+        $s['xvol'] = $this->ReadVar($this->ReadPropertyInteger('MeasVolumeVar'), 'Volumenzähler (Messung)');
+        $s['xflow'] = $this->ReadVar($this->ReadPropertyInteger('MeasFlowVar'), 'Volumenstrom (Messung)');
 
         $prodID = $this->ReadPropertyInteger('ProductionVar');
         $prod = $this->ReadVar($prodID, 'Produktion');
@@ -800,7 +858,35 @@ class KompressorMonitor extends IPSModule
         $stV = 0.0;
         $volumeSrc = 'keine';
 
-        if ($s['vol'] !== null) {
+        if ($s['xvol'] !== null) {
+
+            // gemessener Volumenzähler (bevorzugt für EnPI)
+            $volumeSrc = 'Volumenzähler (Messung)';
+
+            if (isset($prevS['xvol']) && $dt > 0) {
+
+                $d = $s['xvol'] - (float)$prevS['xvol'];
+
+                if ($d < 0) {
+                    $reset = true;
+                    $d = 0.0;
+                } elseif ($d > 5000.0 * max($dt, 60) / 3600.0) {
+                    $jump = true;
+                    $d = 0.0;
+                }
+
+                $stV = $d;
+            }
+
+        } elseif ($s['xflow'] !== null) {
+
+            $volumeSrc = 'Volumenstrom (Messung)';
+
+            if (isset($prevS['xflow']) && !$gap && $dt > 0) {
+                $stV = max(0.0, ((float)$prevS['xflow'] + $s['xflow']) / 2.0) * $dt / 60.0;
+            }
+
+        } elseif ($s['vol'] !== null) {
 
             $volumeSrc = 'SAM Gesamtliefervolumen';
 
@@ -840,6 +926,14 @@ class KompressorMonitor extends IPSModule
         }
 
         $standstill = isset($prevS['prod']) && $prevS['prod'] === false;
+
+        $aAvg = null;
+
+        if ($s['amb'] !== null) {
+            $aAvg = (isset($prevS['amb']) ? ((float)$prevS['amb'] + $s['amb']) / 2.0 : $s['amb']);
+        }
+
+        $archiveCount = count($archive);
 
         // ---------- Schicht- und Monatszuordnung ----------
 
@@ -891,6 +985,11 @@ class KompressorMonitor extends IPSModule
                         if ($standstill) {
                             $b['st']['leakM3'] += $stV * $share;
                             $b['st']['leakT'] += $dtSeg;
+                        }
+
+                        if ($aAvg !== null) {
+                            $b['st']['aSum'] = (float)($b['st']['aSum'] ?? 0) + $aAvg * $dtSeg;
+                            $b['st']['aT'] = (int)($b['st']['aT'] ?? 0) + $dtSeg;
                         }
                     }
 
@@ -995,10 +1094,60 @@ class KompressorMonitor extends IPSModule
             'vol' => $s['vol'] ?? ($prevS['vol'] ?? null),
             'flow' => $s['flow'],
             'p' => $s['p'],
-            'prod' => $s['prod']
+            'prod' => $s['prod'],
+            'amb' => $s['amb'],
+            'xvol' => $s['xvol'] ?? ($prevS['xvol'] ?? null),
+            'xflow' => $s['xflow']
         ];
 
         $state['lastTime'] = $now;
+
+
+        // ========================================
+        // 6a. ENPI: TAGESABSCHLUSS
+        // ========================================
+
+        $this->srcE = $energySrc;
+        $this->srcV = $volumeSrc;
+
+        $enpiDays = json_decode($this->ReadAttributeString('EnPIDays'), true);
+        $enpiDays = is_array($enpiDays) ? $enpiDays : [];
+        $enpiNew = false;
+
+        // erste Inbetriebnahme: Tage aus dem Schichtarchiv nachtragen
+        if (!$enpiDays && $archive) {
+            foreach ($archive as $sh) {
+                if (($sh['name'] ?? '') === 'Nacht') {
+                    $day = $this->BuildDay(date('Y-m-d', (int)$sh['start']), $archive);
+                    if ($day !== null) {
+                        $day['src'] = 'nachgetragen';
+                        $enpiDays[$day['d']] = $day;
+                        $enpiNew = true;
+                    }
+                }
+            }
+        }
+
+        foreach (array_slice($archive, $archiveCount) as $sh) {
+
+            if (($sh['name'] ?? '') !== 'Nacht') {
+                continue;
+            }
+
+            $day = $this->BuildDay(date('Y-m-d', (int)$sh['start']), $archive);
+
+            if ($day !== null) {
+                $enpiDays[$day['d']] = $day;
+                $enpiNew = true;
+            }
+        }
+
+        if ($enpiNew) {
+            ksort($enpiDays);
+            $enpiDays = array_slice($enpiDays, -1500, null, true);
+            $this->WriteAttributeString('EnPIDays', json_encode($enpiDays, JSON_UNESCAPED_UNICODE));
+            $this->CloseEnPIDay($enpiDays, $price);
+        }
 
 
         // ========================================
@@ -1037,7 +1186,7 @@ class KompressorMonitor extends IPSModule
         }
 
         $kWNow = $s['kW'] ?? $sumKW;
-        $flowNow = $s['flow'] ?? $sumFlow;
+        $flowNow = $s['xflow'] ?? $s['flow'] ?? $sumFlow;
 
         $specNow = $s['spec'] ?? (
             ($kWNow !== null && $flowNow !== null && $flowNow > 0.05)
@@ -1250,12 +1399,22 @@ class KompressorMonitor extends IPSModule
                 'energySrc' => $energySrc,
                 'volumeSrc' => $volumeSrc,
                 'deviation' => $deviation,
-                'fontCss' => self::FontCss($font, '/user/fonts/', $fontFiles)
+                'fontCss' => self::FontCss($font, '/user/fonts/', $fontFiles),
+                'enpi' => $this->EnPIMonthNow($enpiDays, $now)
             ]);
 
             if (GetValue($this->GetIDForIdent('Dashboard')) !== $html) {
                 $this->SetValue('Dashboard', $html);
             }
+
+            $report = $this->RenderEnPI($enpiDays, $now, $price, self::FontCss($font, '/user/fonts/', $fontFiles), $mS['pAvg'] ?? null);
+
+            if (GetValue($this->GetIDForIdent('EnPIReport')) !== $report) {
+                $this->SetValue('EnPIReport', $report);
+            }
+
+            $evDays = $enpiDays ? $this->EvalAll(array_slice($enpiDays, -1, 1, true), $this->Baseline()) : [];
+            $this->SetValue('EnPIStatus', $this->StatusText($this->Baseline(), $evDays ? end($evDays) : null));
 
             $state['lastHtmlAt'] = $now;
             $state['lastHtmlShift'] = $shift['key'];
@@ -1643,35 +1802,9 @@ class KompressorMonitor extends IPSModule
     // 16. DASHBOARD (FULLHD 1920×1080, Hochformat-Fallback)
     // ============================================
 
-    private function RenderDashboard(array $d): string
+    private static function BaseCss(): string
     {
-        $now = $d['now'];
-        $shift = $d['shift'];
-        $month = $d['month'];
-        $sS = $d['sS'];
-        $mS = $d['mS'];
-        $live = $d['live'];
-        $price = $d['price'];
-        $nC = max(1, count($live));
-
-        $cols = $nC <= 8 ? $nC : (int)ceil($nC / 2);
-        $dense = $nC > 8 ? ' dense' : '';
-
-        // Tabellenzeilen an die verfügbare Höhe anpassen
-        $rowC = min(38.0, 300.0 / ($nC + 3));
-        $days = max(1, min(10, $this->ReadPropertyInteger('Days')));
-        $rowD = min(38.0, 300.0 / ($days + 3));
-        $mRows = max(3, min(24, $this->ReadPropertyInteger('MonthRows')));
-        $rowM = min(30.0, 320.0 / ($mRows + 1));
-
-        $h0 = $this->ShiftStartHour();
-        $times = [
-            'Früh' => sprintf('%02d–%02d', $h0, $h0 + 8),
-            'Spät' => sprintf('%02d–%02d', $h0 + 8, $h0 + 16),
-            'Nacht' => sprintf('%02d–%02d', ($h0 + 16) % 24, $h0)
-        ];
-
-        $css = <<<'CSS'
+        return <<<'CSS'
 <style>
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: rgb(240,240,240); }
 
@@ -1956,6 +2089,38 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 }
 </style>
 CSS;
+    }
+
+
+    private function RenderDashboard(array $d): string
+    {
+        $now = $d['now'];
+        $shift = $d['shift'];
+        $month = $d['month'];
+        $sS = $d['sS'];
+        $mS = $d['mS'];
+        $live = $d['live'];
+        $price = $d['price'];
+        $nC = max(1, count($live));
+
+        $cols = $nC <= 8 ? $nC : (int)ceil($nC / 2);
+        $dense = $nC > 8 ? ' dense' : '';
+
+        // Tabellenzeilen an die verfügbare Höhe anpassen
+        $rowC = min(38.0, 300.0 / ($nC + 3));
+        $days = max(1, min(10, $this->ReadPropertyInteger('Days')));
+        $rowD = min(38.0, 300.0 / ($days + 3));
+        $mRows = max(3, min(24, $this->ReadPropertyInteger('MonthRows')));
+        $rowM = min(30.0, 320.0 / ($mRows + 1));
+
+        $h0 = $this->ShiftStartHour();
+        $times = [
+            'Früh' => sprintf('%02d–%02d', $h0, $h0 + 8),
+            'Spät' => sprintf('%02d–%02d', $h0 + 8, $h0 + 16),
+            'Nacht' => sprintf('%02d–%02d', ($h0 + 16) % 24, $h0)
+        ];
+
+        $css = self::BaseCss();
 
         // ========== Kopf ==========
 
@@ -1989,6 +2154,13 @@ CSS;
             if (self::Bit($w, 6)) {
                 $pills .= '<span class="kc-pill warn">Sammelwartung</span>';
             }
+        }
+
+        if (($d['enpi']['idx'] ?? null) !== null) {
+            $ix = $d['enpi']['idx'];
+            $pills = '<span class="kc-pill ' . ($ix <= 1.0 ? 'good' : ($ix <= 1.03 ? 'warn' : 'bad'))
+                . '" title="EnPI-Index Monat (Ist ÷ normalisierte Baseline), ' . $d['enpi']['n'] . ' gültige Tage">EnPI Monat '
+                . self::N($ix, 3) . '</span>' . $pills;
         }
 
         $html = $d['fontCss'] . $css
@@ -2423,5 +2595,1509 @@ CSS;
             . '</footer>';
 
         return $html . '</div></div>';
+    }
+
+
+    // ============================================
+    // 17. ENPI NACH ISO 50001 / ISO 50006
+    // ============================================
+    //
+    // EnPI-Grenze:     Druckluftstation (Energie- und Volumenquelle siehe Formular)
+    // Zeitbasis:       Produktionstag = Früh + Spät + Nacht (Nacht = Datum Schichtbeginn)
+    // Relevante Var.:  Liefermenge V (m³/Tag), optional Umgebungstemperatur T, Netzdruck p
+    // EnB-Modell:      Verhältnis  E_erw = spez_EnB · V
+    //                  Regression  E_erw = a + b·V (+ c·T) (+ d·p)
+    // Bewertung:       Index = E_ist / E_erw   (< 1 = besser als EnB)
+    //                  Einsparung = E_erw − E_ist, CUSUM ab Ende EnB-Zeitraum
+    // Datenqualität:   nur Tage mit Abdeckung ≥ Mindestwert, ohne Zählersprung
+
+    /** Baseline aus dem eingestellten Zeitraum berechnen (Vorschau, speichert nichts) */
+    public function CalcBaseline(): string
+    {
+        return self::BaselineText($this->FitBaseline($this->EnPIDays()), false);
+    }
+
+
+    /** Baseline berechnen und festschreiben (wird protokolliert) */
+    public function FixBaseline(): string
+    {
+        $fit = $this->FitBaseline($this->EnPIDays());
+
+        if (!$fit['valid']) {
+            return self::BaselineText($fit, false)
+                . "\n\nNICHT festgeschrieben – Gütekriterien oder Datenumfang nicht erfüllt.";
+        }
+
+        $old = json_decode($this->ReadAttributeString('Baseline'), true);
+
+        $fit['id'] = 'EnB-' . date('Ymd-Hi', $this->Now());
+        $fit['created'] = $this->Now();
+        $fit['replaces'] = $old['id'] ?? null;
+
+        $this->WriteAttributeString('Baseline', json_encode($fit, JSON_UNESCAPED_UNICODE));
+
+        $this->LogEvent(
+            'EnB festgeschrieben',
+            $fit['id'] . ' · ' . self::ModelFormula($fit) . ' · ' . $fit['start'] . ' bis ' . $fit['end']
+                . ' · n=' . $fit['n'] . ' · R²=' . self::O($fit['r2'], 3) . ' · CV=' . self::O($fit['cv'], 1) . ' %'
+                . ($fit['replaces'] ? ' · ersetzt ' . $fit['replaces'] : '')
+                . ' · ' . json_encode($fit, JSON_UNESCAPED_UNICODE)
+        );
+
+        $this->Run(true);
+
+        return self::BaselineText($fit, true);
+    }
+
+
+    /** alle Tage mit aktueller EnB als CSV exportieren */
+    public function ExportEnPI(): string
+    {
+        $days = $this->EnPIDays();
+        $bl = $this->Baseline();
+        $dir = $this->EnPIDir();
+
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        $path = $dir . 'KMON_' . $this->InstanceID . '_EnPI_Export_' . date('Ymd-His', $this->Now()) . '.csv';
+        $fh = @fopen($path, 'w');
+
+        if (!$fh) {
+            return 'Datei nicht schreibbar: ' . $path;
+        }
+
+        fwrite($fh, "\xEF\xBB\xBF" . implode(';', self::DAY_HEADER) . "\r\n");
+
+        foreach ($days as $day) {
+            fwrite($fh, implode(';', $this->DayRow($this->EvalDay($day, $bl))) . "\r\n");
+        }
+
+        fclose($fh);
+        $this->LogEvent('Export', count($days) . ' Tage → ' . $path);
+
+        return 'Export: ' . $path . ' (' . count($days) . ' Tage, EnB ' . ($bl['id'] ?? 'keine') . ')';
+    }
+
+
+    /**
+     * Tageswerte importieren (z. B. Vorjahr für die Baseline).
+     * CSV mit Kopfzeile, Trenner „;“, Spalten: Datum; Energie kWh; Liefermenge m³;
+     * optional Druck bar; Temperatur °C. Vorhandene gemessene Tage werden nicht überschrieben.
+     */
+    public function ImportDays(string $Path): string
+    {
+        if (!is_file($Path)) {
+            return 'Datei nicht gefunden: ' . $Path;
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', (string)file_get_contents($Path));
+        $head = array_map(
+            static function ($h) {
+                return mb_strtolower(trim(str_replace("\xEF\xBB\xBF", '', $h)));
+            },
+            str_getcsv((string)array_shift($lines), ';')
+        );
+
+        $col = static function (array $keys) use ($head): ?int {
+            foreach ($head as $i => $h) {
+                foreach ($keys as $k) {
+                    if (strpos($h, $k) !== false) {
+                        return $i;
+                    }
+                }
+            }
+            return null;
+        };
+
+        $cD = $col(['datum', 'date', 'tag']);
+        $cE = $col(['energie', 'kwh']);
+        $cV = $col(['liefermenge', 'volumen', 'm³', 'm3']);
+        $cP = $col(['druck', 'bar']);
+        $cT = $col(['temp', '°c']);
+        $cOk = $col(['gültig', 'gueltig', 'valid']);
+        $cCov = $col(['abdeckung']);
+
+        if ($cD === null || $cE === null || $cV === null) {
+            return 'Spalten Datum, Energie (kWh) und Liefermenge (m³) nicht gefunden.';
+        }
+
+        $num = static function ($v): ?float {
+            $v = trim((string)$v);
+            if ($v === '' || $v === '–' || $v === '-') {
+                return null;
+            }
+            $v = str_replace([' ', "\u{00A0}"], '', $v);
+            if (strpos($v, ',') !== false) {
+                $v = str_replace(['.', ','], ['', '.'], $v);
+            }
+            return is_numeric($v) ? (float)$v : null;
+        };
+
+        $days = $this->EnPIDays();
+        $added = 0;
+        $skipped = 0;
+
+        foreach ($lines as $line) {
+
+            if (trim($line) === '') {
+                continue;
+            }
+
+            $r = str_getcsv($line, ';');
+            $ts = strtotime(trim((string)($r[$cD] ?? '')));
+            $e = $num($r[$cE] ?? null);
+            $v = $num($r[$cV] ?? null);
+
+            if (!$ts || $e === null || $v === null) {
+                $skipped++;
+                continue;
+            }
+
+            $d = date('Y-m-d', $ts);
+
+            if (isset($days[$d]) && ($days[$d]['src'] ?? '') !== 'import') {
+                $skipped++;
+                continue;
+            }
+
+            $days[$d] = [
+                'd' => $d,
+                'kwh' => $e,
+                'm3' => $v,
+                'p' => $cP !== null ? $num($r[$cP] ?? null) : null,
+                'amb' => $cT !== null ? $num($r[$cT] ?? null) : null,
+                'cov' => $cCov !== null && $num($r[$cCov] ?? null) !== null ? $num($r[$cCov]) / 100.0 : 1.0,
+                'valid' => $e > 0 && $v > 0
+                    && ($cOk === null || !in_array(mb_strtolower(trim((string)($r[$cOk] ?? ''))), ['nein', 'no', '0', 'false'], true)),
+                'flags' => 'Import',
+                'src' => 'import',
+                'srcE' => 'Import',
+                'srcV' => 'Import'
+            ];
+            $added++;
+        }
+
+        ksort($days);
+        $this->WriteAttributeString('EnPIDays', json_encode($days, JSON_UNESCAPED_UNICODE));
+        $this->LogEvent('Import', $added . ' Tage aus ' . $Path . ' (' . $skipped . ' übersprungen)');
+        $this->Run(true);
+
+        return $added . ' Tage importiert, ' . $skipped . ' übersprungen.';
+    }
+
+
+    private const DAY_HEADER = [
+        'Datum', 'Energie kWh', 'Liefermenge m³', 'Druck Ø bar', 'Temperatur Ø °C', 'Abdeckung %',
+        'gültig', 'Hinweise', 'EnPI kWh/m³', 'EnB', 'E erwartet kWh', 'EnPI-Index', 'Einsparung kWh',
+        'außerhalb Modellbereich', 'Quelle Energie', 'Quelle Volumen', 'Herkunft'
+    ];
+
+
+    private function DayRow(array $e): array
+    {
+        $f = static function ($v, int $dec): string {
+            return ($v === null || !is_finite((float)$v)) ? '' : number_format((float)$v, $dec, ',', '');
+        };
+
+        return array_map(
+            static function ($v) {
+                return str_replace([';', "\r", "\n"], [',', ' ', ' '], (string)$v);
+            },
+            [
+                $e['d'], $f($e['kwh'], 2), $f($e['m3'], 1), $f($e['p'] ?? null, 3), $f($e['amb'] ?? null, 1),
+                $f(100.0 * (float)($e['cov'] ?? 0), 1), !empty($e['valid']) ? 'ja' : 'nein', $e['flags'] ?? '',
+                $f($e['spec'], 4), $e['bl'] ?? '', $f($e['exp'], 2), $f($e['idx'], 4), $f($e['sav'], 2),
+                !empty($e['outside']) ? 'ja' : '', $e['srcE'] ?? '', $e['srcV'] ?? '', $e['src'] ?? 'gemessen'
+            ]
+        );
+    }
+
+
+    private function EnPIDays(): array
+    {
+        $d = json_decode($this->ReadAttributeString('EnPIDays'), true);
+        return is_array($d) ? $d : [];
+    }
+
+
+    private function Baseline(): ?array
+    {
+        $b = json_decode($this->ReadAttributeString('Baseline'), true);
+        return (is_array($b) && isset($b['id'])) ? $b : null;
+    }
+
+
+    private function EnPIDir(): string
+    {
+        return IPS_GetKernelDir() . 'enpi' . DIRECTORY_SEPARATOR;
+    }
+
+
+    private function DateProp(string $prop): ?string
+    {
+        $v = trim($this->ReadPropertyString($prop));
+
+        if ($v === '') {
+            return null;
+        }
+
+        if ($v[0] === '{') {
+            $j = json_decode($v, true);
+            return (!is_array($j) || empty($j['year']))
+                ? null
+                : sprintf('%04d-%02d-%02d', $j['year'], $j['month'], $j['day']);
+        }
+
+        $ts = strtotime($v);
+
+        return $ts ? date('Y-m-d', $ts) : null;
+    }
+
+
+    private function EnPIVarNames(): array
+    {
+        return [
+            0 => ['V'],
+            1 => ['V', 'T'],
+            2 => ['V', 'p'],
+            3 => ['V', 'T', 'p']
+        ][$this->ReadPropertyInteger('EnPIVars')] ?? ['V'];
+    }
+
+
+    private static function DayVar(array $day, string $var): ?float
+    {
+        $v = ['V' => $day['m3'] ?? null, 'T' => $day['amb'] ?? null, 'p' => $day['p'] ?? null][$var] ?? null;
+
+        return $v === null ? null : (float)$v;
+    }
+
+
+    /** Produktionstag aus den drei Schichten des Archivs bilden */
+    private function BuildDay(string $date, array $archive): ?array
+    {
+        $h0 = $this->ShiftStartHour();
+        $start = strtotime($date . sprintf(' %02d:00:00', $h0));
+        $end = strtotime(date('Y-m-d', strtotime($date . ' +1 day')) . sprintf(' %02d:00:00', $h0));
+
+        $kwh = 0.0;
+        $m3 = 0.0;
+        $t = 0;
+        $pS = 0.0;
+        $pT = 0;
+        $aS = 0.0;
+        $aT = 0;
+        $idle = 0.0;
+        $cKwh = 0.0;
+        $n = 0;
+        $flags = [];
+        $reset = false;
+
+        foreach ($archive as $sh) {
+
+            if (!isset($sh['start']) || (int)$sh['start'] < $start || (int)$sh['start'] >= $end) {
+                continue;
+            }
+
+            $n++;
+            $st = $sh['st'] ?? [];
+            $kwh += (float)($st['kwh'] ?? 0);
+            $m3 += (float)($st['m3'] ?? 0);
+            $t += (int)($st['t'] ?? 0);
+            $pS += (float)($st['pSum'] ?? 0);
+            $pT += (int)($st['pT'] ?? 0);
+            $aS += (float)($st['aSum'] ?? 0);
+            $aT += (int)($st['aT'] ?? 0);
+
+            foreach ($sh['c'] ?? [] as $c) {
+                $cs = self::CompStats($c);
+                $idle += $cs['kwhLeer'];
+                $cKwh += $cs['kwh'];
+            }
+
+            if (!empty($sh['partial'])) {
+                $flags[] = 'Teilmessung ' . $sh['name'];
+            }
+
+            if (!empty($sh['gap'])) {
+                $flags[] = 'Messlücke ' . $sh['name'];
+            }
+
+            if (!empty($sh['reset'])) {
+                $flags[] = 'Zählersprung ' . $sh['name'];
+                $reset = true;
+            }
+        }
+
+        if ($n === 0) {
+            return null;
+        }
+
+        if ($n < 3) {
+            $flags[] = ($n === 1 ? '1 Schicht' : $n . ' Schichten') . ' erfasst';
+        }
+
+        $cov = $t / max(1, $end - $start);
+        $minCov = $this->ReadPropertyInteger('MinCoverage') / 100.0;
+
+        if ($cov < $minCov) {
+            $flags[] = 'Abdeckung ' . self::N(100 * $cov, 0) . ' %';
+        }
+
+        return [
+            'd' => $date,
+            'kwh' => round($kwh, 3),
+            'm3' => round($m3, 2),
+            'p' => $pT > 0 ? round($pS / $pT, 4) : null,
+            'amb' => $aT > 0 ? round($aS / $aT, 2) : null,
+            'cov' => round($cov, 4),
+            'idle' => round($idle, 2),
+            'ckwh' => round($cKwh, 2),
+            'valid' => $n === 3 && $cov >= $minCov && !$reset && $kwh > 0 && $m3 > 0,
+            'flags' => implode(', ', array_unique($flags)),
+            'src' => 'gemessen',
+            'srcE' => $this->srcE,
+            'srcV' => $this->srcV
+        ];
+    }
+
+
+    /** Tag mit EnB bewerten */
+    private function EvalDay(array $day, ?array $bl): array
+    {
+        $day['spec'] = ($day['m3'] ?? 0) > 0 ? $day['kwh'] / $day['m3'] : null;
+        $day['exp'] = null;
+        $day['idx'] = null;
+        $day['sav'] = null;
+        $day['bl'] = $bl['id'] ?? '';
+        $day['outside'] = false;
+        $day['phase'] = 'pre';
+
+        if ($bl === null) {
+            return $day;
+        }
+
+        $day['phase'] = $day['d'] > $bl['end'] ? 'report' : ($day['d'] >= $bl['start'] ? 'base' : 'pre');
+
+        if (empty($day['valid'])) {
+            return $day;
+        }
+
+        $exp = self::Predict($bl, $day);
+
+        if ($exp === null || $exp <= 0) {
+            return $day;
+        }
+
+        foreach ($bl['vars'] as $var) {
+
+            $v = self::DayVar($day, $var);
+            [$lo, $hi] = $bl['range'][$var];
+            $m = 0.1 * ($hi - $lo);
+
+            if ($v !== null && ($v < $lo - $m || $v > $hi + $m)) {
+                $day['outside'] = true;
+            }
+        }
+
+        $day['exp'] = $exp;
+        $day['idx'] = $day['kwh'] / $exp;
+        $day['sav'] = $exp - $day['kwh'];
+
+        return $day;
+    }
+
+
+    private static function Predict(array $bl, array $day): ?float
+    {
+        if ($bl['model'] === 'ratio') {
+            $v = self::DayVar($day, 'V');
+            return $v === null ? null : $bl['spec'] * $v;
+        }
+
+        $y = (float)$bl['coef'][0];
+
+        foreach ($bl['vars'] as $i => $var) {
+
+            $v = self::DayVar($day, $var);
+
+            if ($v === null) {
+                return null;
+            }
+
+            $y += (float)$bl['coef'][$i + 1] * $v;
+        }
+
+        return $y;
+    }
+
+
+    /** Baseline aus dem Zeitraum im Formular berechnen */
+    private function FitBaseline(array $days): array
+    {
+        $start = $this->DateProp('BaselineStart');
+        $end = $this->DateProp('BaselineEnd');
+        $model = $this->ReadPropertyInteger('EnPIModel') === 1 ? 'regression' : 'ratio';
+        $vars = $model === 'ratio' ? ['V'] : $this->EnPIVarNames();
+        $minR2 = $this->ReadPropertyFloat('MinR2');
+        $maxCV = $this->ReadPropertyFloat('MaxCV');
+
+        $fit = [
+            'model' => $model, 'vars' => $vars, 'start' => $start, 'end' => $end,
+            'n' => 0, 'nAll' => 0, 'coef' => [], 'se' => [], 't' => [], 'r2' => null, 'adjR2' => null,
+            'cv' => null, 'rmse' => null, 'meanE' => null, 'spec' => null, 'range' => [], 'mean' => [],
+            'pAvg' => null, 'comps' => array_column($this->Compressors(), 'name'), 'h0' => $this->ShiftStartHour(),
+            'srcE' => '', 'srcV' => '', 'minR2' => $minR2, 'maxCV' => $maxCV,
+            'minCoverage' => $this->ReadPropertyInteger('MinCoverage'),
+            'valid' => false, 'issues' => [], 'hints' => []
+        ];
+
+        if ($start === null || $end === null || $end < $start) {
+            $fit['issues'][] = 'EnB-Zeitraum (Beginn/Ende) im Formular festlegen.';
+            return $fit;
+        }
+
+        $X = [];
+        $y = [];
+        $sel = [];
+
+        foreach ($days as $d) {
+
+            if ($d['d'] < $start || $d['d'] > $end) {
+                continue;
+            }
+
+            $fit['nAll']++;
+
+            if (empty($d['valid'])) {
+                continue;
+            }
+
+            $row = [];
+
+            foreach ($vars as $var) {
+                $v = self::DayVar($d, $var);
+                if ($v === null) {
+                    continue 2;
+                }
+                $row[] = $v;
+            }
+
+            $X[] = $row;
+            $y[] = (float)$d['kwh'];
+            $sel[] = $d;
+        }
+
+        $n = count($y);
+        $fit['n'] = $n;
+
+        if ($n === 0) {
+            $fit['issues'][] = 'Keine gültigen Tage im EnB-Zeitraum.';
+            return $fit;
+        }
+
+        $last = end($sel);
+        $fit['srcE'] = $last['srcE'] ?? '';
+        $fit['srcV'] = $last['srcV'] ?? '';
+        $fit['meanE'] = array_sum($y) / $n;
+
+        foreach ($vars as $i => $var) {
+            $col = array_column($X, $i);
+            $fit['range'][$var] = [min($col), max($col)];
+            $fit['mean'][$var] = array_sum($col) / $n;
+        }
+
+        $ps = array_filter(array_column($sel, 'p'), static function ($v) { return $v !== null; });
+        $fit['pAvg'] = $ps ? array_sum($ps) / count($ps) : null;
+
+        $k = count($vars) + 1;
+        $minN = $model === 'ratio' ? 14 : max(30, 10 * $k);
+
+        if ($n < $minN) {
+            $fit['issues'][] = 'Zu wenige gültige Tage: ' . $n . ' (mindestens ' . $minN . ').';
+        }
+
+        if ($fit['nAll'] > 0 && $n / $fit['nAll'] < 0.8) {
+            $fit['hints'][] = 'Nur ' . self::N(100 * $n / $fit['nAll'], 0) . ' % der Tage im Zeitraum gültig.';
+        }
+
+        $span = (strtotime($end) - strtotime($start)) / 86400 + 1;
+
+        if ($span < 330) {
+            $fit['hints'][] = 'Zeitraum ' . self::N($span) . ' Tage (< 12 Monate) – saisonale Einflüsse ggf. nicht abgebildet.';
+        }
+
+        // Grundlastanteil prüfen (einfache Regression E = a + b·V)
+        $simple = $n > 3 ? self::Regress(array_map(static function ($r) { return [$r[0]]; }, $X), $y) : null;
+
+        if ($model === 'ratio') {
+
+            $fit['spec'] = array_sum($y) / max(0.001, array_sum(array_column($X, 0)));
+            $fit['coef'] = [0.0, $fit['spec']];
+
+            $sse = 0.0;
+            $sst = 0.0;
+
+            foreach ($y as $i => $yi) {
+                $sse += ($yi - $fit['spec'] * $X[$i][0]) ** 2;
+                $sst += ($yi - $fit['meanE']) ** 2;
+            }
+
+            $fit['r2'] = $sst > 0 ? 1 - $sse / $sst : null;
+            $fit['rmse'] = $n > 1 ? sqrt($sse / ($n - 1)) : null;
+            $fit['cv'] = ($fit['rmse'] !== null && $fit['meanE'] > 0) ? 100 * $fit['rmse'] / $fit['meanE'] : null;
+
+            if ($simple !== null && $simple['coef'][0] > 0 && abs((float)$simple['t'][0]) >= 2
+                && $simple['coef'][0] / $fit['meanE'] > 0.1) {
+                $fit['hints'][] = 'Deutliche Grundlast (' . self::N(100 * $simple['coef'][0] / $fit['meanE'], 0)
+                    . ' % des Tagesverbrauchs unabhängig von V) – Regressionsmodell empfohlen (ISO 50006).';
+            }
+
+        } else {
+
+            $r = self::Regress($X, $y);
+
+            if ($r === null) {
+                $fit['issues'][] = 'Regression nicht lösbar (Variablen konstant oder abhängig).';
+                return $fit;
+            }
+
+            foreach (['coef', 'se', 't', 'r2', 'adjR2', 'rmse', 'cv'] as $key) {
+                $fit[$key] = $r[$key];
+            }
+
+            foreach ($vars as $i => $var) {
+                if ($r['t'][$i + 1] === null || abs($r['t'][$i + 1]) < 2) {
+                    $fit['issues'][] = 'Variable ' . $var . ' nicht signifikant (|t| = '
+                        . self::O($r['t'][$i + 1] !== null ? abs($r['t'][$i + 1]) : null, 2) . ' < 2) – aus dem Modell nehmen.';
+                }
+            }
+
+            if ($r['coef'][1] <= 0) {
+                $fit['issues'][] = 'Steigung für V ≤ 0 – Modell physikalisch nicht plausibel.';
+            }
+        }
+
+        if ($fit['r2'] === null || $fit['r2'] < $minR2) {
+            $fit['issues'][] = 'R² = ' . self::O($fit['r2'], 3) . ' < ' . self::N($minR2, 2) . '.';
+        }
+
+        if ($fit['cv'] === null || $fit['cv'] > $maxCV) {
+            $fit['issues'][] = 'CV(RMSE) = ' . self::O($fit['cv'], 1) . ' % > ' . self::N($maxCV, 0) . ' %.';
+        }
+
+        $fit['valid'] = !$fit['issues'];
+
+        return $fit;
+    }
+
+
+    /** Kleinste Quadrate mit Achsenabschnitt; X = Zeilen der Regressoren */
+    private static function Regress(array $X, array $y): ?array
+    {
+        $n = count($y);
+
+        if ($n === 0) {
+            return null;
+        }
+
+        $k = count($X[0]) + 1;
+
+        if ($n <= $k) {
+            return null;
+        }
+
+        $A = array_fill(0, $k, array_fill(0, $k, 0.0));
+        $b = array_fill(0, $k, 0.0);
+
+        for ($i = 0; $i < $n; $i++) {
+
+            $row = array_merge([1.0], array_map('floatval', $X[$i]));
+
+            for ($r = 0; $r < $k; $r++) {
+                $b[$r] += $row[$r] * $y[$i];
+                for ($c = 0; $c < $k; $c++) {
+                    $A[$r][$c] += $row[$r] * $row[$c];
+                }
+            }
+        }
+
+        $inv = self::Invert($A);
+
+        if ($inv === null) {
+            return null;
+        }
+
+        $coef = [];
+
+        for ($r = 0; $r < $k; $r++) {
+            $coef[$r] = 0.0;
+            for ($c = 0; $c < $k; $c++) {
+                $coef[$r] += $inv[$r][$c] * $b[$c];
+            }
+        }
+
+        $mean = array_sum($y) / $n;
+        $sse = 0.0;
+        $sst = 0.0;
+
+        for ($i = 0; $i < $n; $i++) {
+
+            $pred = $coef[0];
+
+            for ($j = 1; $j < $k; $j++) {
+                $pred += $coef[$j] * (float)$X[$i][$j - 1];
+            }
+
+            $sse += ($y[$i] - $pred) ** 2;
+            $sst += ($y[$i] - $mean) ** 2;
+        }
+
+        $dof = $n - $k;
+        $s2 = $sse / $dof;
+        $se = [];
+        $t = [];
+
+        for ($r = 0; $r < $k; $r++) {
+            $se[$r] = sqrt(max(0.0, $s2 * $inv[$r][$r]));
+            $t[$r] = $se[$r] > 0 ? $coef[$r] / $se[$r] : null;
+        }
+
+        $r2 = $sst > 0 ? 1 - $sse / $sst : null;
+
+        return [
+            'coef' => $coef,
+            'se' => $se,
+            't' => $t,
+            'r2' => $r2,
+            'adjR2' => $r2 === null ? null : 1 - (1 - $r2) * ($n - 1) / $dof,
+            'rmse' => sqrt($s2),
+            'cv' => $mean != 0 ? 100 * sqrt($s2) / $mean : null
+        ];
+    }
+
+
+    /** Gauß-Jordan mit Spaltenpivotisierung */
+    private static function Invert(array $A): ?array
+    {
+        $n = count($A);
+        $M = [];
+
+        for ($i = 0; $i < $n; $i++) {
+            $M[$i] = array_merge($A[$i], array_fill(0, $n, 0.0));
+            $M[$i][$n + $i] = 1.0;
+        }
+
+        for ($c = 0; $c < $n; $c++) {
+
+            $p = $c;
+
+            for ($r = $c + 1; $r < $n; $r++) {
+                if (abs($M[$r][$c]) > abs($M[$p][$c])) {
+                    $p = $r;
+                }
+            }
+
+            if (abs($M[$p][$c]) < 1e-12) {
+                return null;
+            }
+
+            [$M[$c], $M[$p]] = [$M[$p], $M[$c]];
+            $div = $M[$c][$c];
+
+            for ($j = 0; $j < 2 * $n; $j++) {
+                $M[$c][$j] /= $div;
+            }
+
+            for ($r = 0; $r < $n; $r++) {
+                if ($r !== $c && $M[$r][$c] != 0.0) {
+                    $f = $M[$r][$c];
+                    for ($j = 0; $j < 2 * $n; $j++) {
+                        $M[$r][$j] -= $f * $M[$c][$j];
+                    }
+                }
+            }
+        }
+
+        $inv = [];
+
+        for ($i = 0; $i < $n; $i++) {
+            $inv[$i] = array_slice($M[$i], $n);
+        }
+
+        return $inv;
+    }
+
+
+    private static function ModelFormula(?array $bl): string
+    {
+        if ($bl === null || !$bl['coef']) {
+            return '–';
+        }
+
+        if ($bl['model'] === 'ratio') {
+            return 'E = ' . self::N($bl['spec'], 4) . ' kWh/m³ · V';
+        }
+
+        $units = ['V' => 'kWh/m³ · V', 'T' => 'kWh/K · T', 'p' => 'kWh/bar · p'];
+        $f = 'E = ' . self::N($bl['coef'][0], 1) . ' kWh';
+
+        foreach ($bl['vars'] as $i => $var) {
+            $c = (float)$bl['coef'][$i + 1];
+            $f .= ($c < 0 ? ' − ' : ' + ') . self::N(abs($c), $var === 'V' ? 4 : 2) . ' ' . $units[$var];
+        }
+
+        return $f;
+    }
+
+
+    private static function BaselineText(array $fit, bool $fixed): string
+    {
+        $t = ($fixed ? 'Energetische Ausgangsbasis FESTGESCHRIEBEN: ' . $fit['id'] : 'EnB-Vorschau (nicht gespeichert)') . "\n"
+            . 'Zeitraum: ' . ($fit['start'] ?? '–') . ' bis ' . ($fit['end'] ?? '–') . "\n"
+            . 'Modell: ' . ($fit['model'] === 'ratio' ? 'Verhältnis' : 'lineare Regression') . ' · ' . self::ModelFormula($fit) . "\n"
+            . 'Tage: ' . $fit['n'] . ' gültig von ' . $fit['nAll'] . "\n"
+            . 'R² = ' . self::O($fit['r2'], 3) . ($fit['adjR2'] !== null ? ' (korr. ' . self::O($fit['adjR2'], 3) . ')' : '')
+            . ' · CV(RMSE) = ' . self::O($fit['cv'], 1) . ' % · RMSE = ' . self::O($fit['rmse'], 1) . " kWh/Tag\n";
+
+        if ($fit['model'] === 'regression' && $fit['t']) {
+            $names = array_merge(['a'], $fit['vars']);
+            $parts = [];
+            foreach ($names as $i => $nm) {
+                $parts[] = $nm . ': t = ' . self::O($fit['t'][$i], 1);
+            }
+            $t .= 'Signifikanz: ' . implode(' · ', $parts) . "\n";
+        }
+
+        foreach ($fit['range'] as $var => $r) {
+            $t .= 'Gültigkeitsbereich ' . $var . ': ' . self::N($r[0], 1) . ' … ' . self::N($r[1], 1) . "\n";
+        }
+
+        $t .= 'Ø Netzdruck EnB: ' . self::O($fit['pAvg'], 2, 'bar') . "\n"
+            . 'Quellen: Energie = ' . ($fit['srcE'] ?: '–') . ' · Volumen = ' . ($fit['srcV'] ?: '–') . "\n";
+
+        foreach ($fit['issues'] as $i) {
+            $t .= '✗ ' . $i . "\n";
+        }
+
+        foreach ($fit['hints'] as $h) {
+            $t .= 'ℹ ' . $h . "\n";
+        }
+
+        $t .= $fit['valid'] ? '✓ Gütekriterien erfüllt' : '✗ Gütekriterien nicht erfüllt';
+
+        return $t;
+    }
+
+
+    /** Monatswerte aus den Tagen (nur gültige, bewertbare Tage gehen in den Index ein) */
+    private static function MonthAgg(array $evalDays): array
+    {
+        $m = [];
+
+        foreach ($evalDays as $e) {
+
+            $key = substr($e['d'], 0, 7);
+
+            if (!isset($m[$key])) {
+                $m[$key] = ['key' => $key, 'kwh' => 0.0, 'm3' => 0.0, 'n' => 0, 'nValid' => 0,
+                    'eKwh' => 0.0, 'eExp' => 0.0, 'nEval' => 0, 'idle' => 0.0, 'ckwh' => 0.0, 'phase' => $e['phase'], 'outside' => 0,
+                    'r' => [0.0, 0.0, 0, 0], 'b' => [0.0, 0.0, 0, 0]];
+            }
+
+            $r = &$m[$key];
+            $r['n']++;
+
+            if (!empty($e['valid'])) {
+                $r['nValid']++;
+                $r['kwh'] += $e['kwh'];
+                $r['m3'] += $e['m3'];
+                $r['idle'] += (float)($e['idle'] ?? 0);
+                $r['ckwh'] += (float)($e['ckwh'] ?? 0);
+            }
+
+            // Berichtstage und EnB-/Vortage getrennt summieren:
+            // in einem Berichtsmonat zählen nur Tage nach EnB-Ende
+            if ($e['exp'] !== null) {
+                $g = $e['phase'] === 'report' ? 'r' : 'b';
+                $r[$g][0] += $e['kwh'];
+                $r[$g][1] += $e['exp'];
+                $r[$g][2]++;
+                $r[$g][3] += !empty($e['outside']) ? 1 : 0;
+            }
+
+            if ($e['phase'] === 'report') {
+                $r['phase'] = 'report';
+            }
+
+            unset($r);
+        }
+
+        foreach ($m as &$r) {
+            $g = $r['r'][2] > 0 ? $r['r'] : $r['b'];
+            [$r['eKwh'], $r['eExp'], $r['nEval'], $r['outside']] = $g;
+            unset($r['r'], $r['b']);
+            $r['spec'] = $r['m3'] > 0 ? $r['kwh'] / $r['m3'] : null;
+            $r['idx'] = $r['eExp'] > 0 ? $r['eKwh'] / $r['eExp'] : null;
+            $r['sav'] = $r['eExp'] > 0 ? $r['eExp'] - $r['eKwh'] : null;
+            $r['specN'] = ($r['eExp'] > 0 && $r['m3'] > 0) ? $r['eExp'] / $r['m3'] : null;
+            $r['idlePct'] = $r['ckwh'] > 0 ? 100 * $r['idle'] / $r['ckwh'] : null;
+        }
+        unset($r);
+
+        ksort($m);
+
+        return $m;
+    }
+
+
+    private function EvalAll(array $days, ?array $bl): array
+    {
+        $out = [];
+
+        foreach ($days as $d) {
+            $out[$d['d']] = $this->EvalDay($d, $bl);
+        }
+
+        ksort($out);
+
+        return $out;
+    }
+
+
+    private static function Cusum(array $evalDays): array
+    {
+        $cum = 0.0;
+        $series = [];
+
+        foreach ($evalDays as $e) {
+            if ($e['phase'] === 'report' && $e['sav'] !== null) {
+                $cum += $e['sav'];
+                $series[] = [$e['d'], $cum];
+            }
+        }
+
+        return $series;
+    }
+
+
+    /** EnPI-Monatsindex für die Kopfzeile des Dashboards */
+    private function EnPIMonthNow(array $days, int $now): ?array
+    {
+        $bl = $this->Baseline();
+
+        if ($bl === null || !$days) {
+            return null;
+        }
+
+        $last = end($days);
+        $month = self::MonthAgg($this->EvalAll($days, $bl))[substr($last['d'], 0, 7)] ?? null;
+
+        return ($month !== null && $month['idx'] !== null && $month['phase'] === 'report')
+            ? ['idx' => $month['idx'], 'n' => $month['nEval']]
+            : null;
+    }
+
+
+    /** Statische Faktoren gegenüber der EnB prüfen (ISO 50001, 6.5) */
+    private function StaticFactorIssues(?array $bl, array $evalDays): array
+    {
+        if ($bl === null) {
+            return [];
+        }
+
+        $issues = [];
+        $recent = array_slice(array_filter($evalDays, static function ($e) {
+            return !empty($e['valid']) && $e['p'] !== null;
+        }), -30);
+
+        if ($bl['pAvg'] !== null && $recent) {
+            $p = array_sum(array_column($recent, 'p')) / count($recent);
+            if (abs($p - $bl['pAvg']) > $this->ReadPropertyFloat('PressureTolerance')
+                && !in_array('p', $bl['vars'], true)) {
+                $issues[] = 'Ø Netzdruck 30 Tage ' . self::N($p, 2) . ' bar statt ' . self::N($bl['pAvg'], 2)
+                    . ' bar (EnB). Druckabsenkung = Maßnahme (bleibt in der Bewertung); dauerhaft höherer Druck aus anderem Grund → EnB-Anpassung prüfen.';
+            }
+        }
+
+        $now = array_column($this->Compressors(), 'name');
+
+        if ($bl['comps'] && $now !== $bl['comps']) {
+            $issues[] = 'Kompressorbestand geändert (' . implode(', ', array_diff($now, $bl['comps']) ?: ['–'])
+                . ' neu / ' . implode(', ', array_diff($bl['comps'], $now) ?: ['–']) . ' entfernt) – Maßnahme oder statischer Faktor? Ggf. EnB anpassen.';
+        }
+
+        $last = end($evalDays);
+
+        if ($last && $bl['srcE'] !== '' && (($last['srcE'] ?? '') !== $bl['srcE'] || ($last['srcV'] ?? '') !== $bl['srcV'])
+            && ($last['src'] ?? '') === 'gemessen') {
+            $issues[] = 'Messquelle geändert (EnB: ' . $bl['srcE'] . ' / ' . $bl['srcV'] . ') – Vergleichbarkeit prüfen.';
+        }
+
+        if ($bl['h0'] !== $this->ShiftStartHour()) {
+            $issues[] = 'Schichtbeginn geändert – Tagesgrenzen nicht mehr identisch zur EnB.';
+        }
+
+        return $issues;
+    }
+
+
+    /** wird nach jedem abgeschlossenen Produktionstag aufgerufen */
+    private function CloseEnPIDay(array $days, float $price): void
+    {
+        $bl = $this->Baseline();
+        $ev = $this->EvalAll($days, $bl);
+        $last = end($ev);
+
+        if (!$last) {
+            return;
+        }
+
+        $months = self::MonthAgg($ev);
+        $month = $months[substr($last['d'], 0, 7)];
+        $cusum = self::Cusum($ev);
+
+        // Tageswerte nur setzen, wenn der Tag gültig ist (Archiv enthält nur belastbare Werte)
+        if (!empty($last['valid'])) {
+            $this->SetValue('EnPI_EnergyDay', round($last['kwh'], 2));
+            $this->SetValue('EnPI_VolumeDay', round($last['m3'], 1));
+            $this->SetValue('EnPI_SpecDay', round((float)$last['spec'], 5));
+            $this->SetValue('EnPI_SpecMonth', round((float)$month['spec'], 5));
+
+            if ($last['exp'] !== null) {
+                $this->SetValue('EnPI_ExpectedDay', round($last['exp'], 2));
+                $this->SetValue('EnPI_IndexDay', round($last['idx'], 4));
+                $this->SetValue('EnPI_SavingDay', round($last['sav'], 2));
+            }
+
+            if ($month['idx'] !== null && $month['phase'] === 'report') {
+                $this->SetValue('EnPI_IndexMonth', round($month['idx'], 4));
+                $this->SetValue('EnPI_SavingMonth', round($month['sav'], 1));
+            }
+
+            if ($cusum) {
+                $this->SetValue('EnPI_SavingCum', round(end($cusum)[1], 1));
+            }
+        }
+
+        $this->CsvAppend('EnPI_Tage.csv', self::DAY_HEADER, $this->DayRow($last));
+        $this->SetValue('EnPIStatus', $this->StatusText($bl, $last));
+    }
+
+
+    private function StatusText(?array $bl, ?array $last): string
+    {
+        if ($bl === null) {
+            return 'Keine EnB festgeschrieben – Tageswerte werden gesammelt';
+        }
+
+        return $bl['id'] . ' · ' . self::ModelFormula($bl) . ' · R² ' . self::O($bl['r2'], 3)
+            . ' · CV ' . self::O($bl['cv'], 1) . ' %'
+            . ($last !== null ? ' · letzter Tag ' . $last['d'] . ': ' . (!empty($last['valid']) ? 'gültig' : 'ungültig (' . $last['flags'] . ')') : '');
+    }
+
+
+    // ---------- Archiv, Dateien, Protokoll ----------
+
+    private function SetupArchive(array $idents): void
+    {
+        if (!$this->ReadPropertyBoolean('EnPILogging') || !function_exists('AC_SetLoggingStatus')) {
+            return;
+        }
+
+        $list = IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}');
+
+        if (!$list) {
+            return;
+        }
+
+        $ac = $list[0];
+        $changed = false;
+
+        foreach ($idents as $ident) {
+
+            $vid = $this->GetIDForIdent($ident);
+
+            if (!AC_GetLoggingStatus($ac, $vid)) {
+                AC_SetLoggingStatus($ac, $vid, true);
+                AC_SetAggregationType($ac, $vid, 0);
+                $changed = true;
+            }
+        }
+
+        if ($changed) {
+            IPS_ApplyChanges($ac);
+        }
+    }
+
+
+    private function CsvAppend(string $file, array $header, array $row): void
+    {
+        if (!$this->ReadPropertyBoolean('EnPICsv')) {
+            return;
+        }
+
+        $dir = $this->EnPIDir();
+
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        $path = $dir . 'KMON_' . $this->InstanceID . '_' . $file;
+        $new = !is_file($path);
+        $fh = @fopen($path, 'a');
+
+        if (!$fh) {
+            IPS_LogMessage('KompressorMonitor', 'EnPI-Datei nicht schreibbar: ' . $path);
+            return;
+        }
+
+        if ($new) {
+            fwrite($fh, "\xEF\xBB\xBF" . implode(';', $header) . "\r\n");
+        }
+
+        fwrite($fh, implode(';', $row) . "\r\n");
+        fclose($fh);
+    }
+
+
+    private function LogEvent(string $event, string $detail): void
+    {
+        $ts = date('Y-m-d H:i:s', $this->Now());
+
+        $this->CsvAppend(
+            'EnPI_Protokoll.csv',
+            ['Zeitpunkt', 'Ereignis', 'Details'],
+            [$ts, $event, str_replace([';', "\r", "\n"], [',', ' ', ' '], $detail)]
+        );
+
+        $events = json_decode($this->ReadAttributeString('EnPIEvents'), true);
+        $events = is_array($events) ? $events : [];
+        $events[] = [$ts, $event, mb_substr($detail, 0, 240)];
+        $this->WriteAttributeString('EnPIEvents', json_encode(array_slice($events, -50), JSON_UNESCAPED_UNICODE));
+    }
+
+
+    /** EnPI-relevante Einstellungen versionieren (Nachvollziehbarkeit) */
+    private function LogConfigChange(): void
+    {
+        $cfg = [];
+
+        foreach (['EnPIModel', 'EnPIVars', 'MinCoverage', 'ShiftStart', 'StationEnergySource',
+            'MeasVolumeVar', 'MeasFlowVar', 'AmbientTempVar', 'StEnergyVar', 'StVolumeVar', 'StFlowVar'] as $p) {
+            $cfg[$p] = $this->ReadPropertyInteger($p);
+        }
+
+        foreach (['MinR2', 'MaxCV', 'PressureTolerance'] as $p) {
+            $cfg[$p] = $this->ReadPropertyFloat($p);
+        }
+
+        $cfg['BaselineStart'] = $this->DateProp('BaselineStart');
+        $cfg['BaselineEnd'] = $this->DateProp('BaselineEnd');
+        $cfg['Compressors'] = array_map(static function ($c) {
+            return [$c['name'], $c['energy'], $c['power'], $c['flow']];
+        }, $this->Compressors());
+
+        $json = json_encode($cfg, JSON_UNESCAPED_UNICODE);
+        $hash = md5($json);
+        $old = $this->ReadAttributeString('EnPIConfigHash');
+
+        if ($hash !== $old) {
+            $this->LogEvent($old === '' ? 'Konfiguration angelegt' : 'Konfiguration geändert', $json);
+            $this->WriteAttributeString('EnPIConfigHash', $hash);
+        }
+    }
+
+
+    // ============================================
+    // 18. ENPI-BERICHT (FULLHD, Hochformat-Fallback)
+    // ============================================
+
+    private function RenderEnPI(array $days, int $now, float $price, string $fontCss, ?float $pMonth): string
+    {
+        $bl = $this->Baseline();
+        $ev = $this->EvalAll($days, $bl);
+        $months = self::MonthAgg($ev);
+        $cusum = self::Cusum($ev);
+        $static = $this->StaticFactorIssues($bl, $ev);
+        $nValid = count(array_filter($ev, static function ($e) { return !empty($e['valid']); }));
+
+        $lastKey = $ev ? substr((string)array_key_last($ev), 0, 7) : date('Y-m', $now);
+        $cur = $months[$lastKey] ?? null;
+
+        $css = self::BaseCss() . <<<'CSS'
+<style>
+.kc.enpi { grid-template-rows: auto minmax(0, 1fr) calc(500 * var(--u)) auto; }
+.kc-etop {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr) minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: calc(12 * var(--u)); min-height: 0;
+}
+.kc-ebottom { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: calc(12 * var(--u)); min-height: 0; }
+.kc-formula {
+    font-weight: 700; font-size: calc(15 * var(--u)); background: #eef4fb;
+    border-radius: calc(10 * var(--u)); padding: calc(8 * var(--u)) calc(12 * var(--u));
+    margin-bottom: calc(10 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+.kc-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(5 * var(--u)) calc(12 * var(--u)); font-size: calc(12.5 * var(--u)); margin: 0; }
+.kc-kv dt { white-space: nowrap; }
+.kc-kv dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.kc-issues { margin-top: auto; display: flex; flex-direction: column; gap: calc(5 * var(--u)); padding-top: calc(8 * var(--u)); }
+.kc-issue {
+    font-size: calc(11.5 * var(--u)); border-radius: calc(8 * var(--u)); padding: calc(5 * var(--u)) calc(9 * var(--u));
+    color: #92400e; background: #fef3c7; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.kc-issue.bad { color: #b91c1c; background: #fee2e2; }
+.kc-issue.ok { color: #166534; background: #dcfce7; }
+.kc-issue.info { color: #1d4ed8; background: #dbeafe; }
+.kc-pair.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kc-chartnote { font-size: calc(11 * var(--u)); display: flex; justify-content: space-between; margin-top: calc(2 * var(--u)); }
+@container kcwrap (orientation: portrait) and (max-width: 1199px) {
+    .kc-etop, .kc-ebottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .kc-issue { -webkit-line-clamp: unset; display: block; }
+    .kc-formula { white-space: normal; }
+}
+</style>
+CSS;
+
+        // ========== Kopf ==========
+
+        $blPill = $bl === null
+            ? '<span class="kc-pill warn">Keine EnB festgeschrieben</span>'
+            : '<span class="kc-pill blue" title="' . self::E(self::ModelFormula($bl)) . '">' . self::E($bl['id']) . '</span>'
+                . '<span class="kc-pill ' . ($static ? 'warn' : 'good') . '">Statische Faktoren: ' . ($static ? 'prüfen' : 'unverändert') . '</span>';
+
+        $html = $fontCss . $css . '<div class="kc-wrap"><div class="kc enpi">'
+            . '<header class="kc-head">'
+            . '<div class="kc-title">' . self::E($this->ReadPropertyString('Title')) . ' · EnPI</div>'
+            . '<div class="kc-shiftinfo">ISO 50001 / ISO 50006 · EnPI-Grenze Druckluftstation · Bezug Produktionstag</div>'
+            . '<div class="kc-right"><span class="kc-stand">Stand ' . date('d.m.Y H:i', $now) . ' · '
+                . $nValid . ' gültige Tage</span>' . $blPill . '</div>'
+            . '</header>';
+
+        // ========== Obere Reihe ==========
+
+        $html .= '<div class="kc-etop">';
+
+        // --- A: EnPI aktueller Monat ---
+
+        $idx = $cur['idx'] ?? null;
+        $idxColor = $idx === null ? '' : ($idx <= 1.0 ? '#16a34a' : ($idx <= 1.03 ? '#d97706' : '#dc2626'));
+        $idxSub = $idx === null
+            ? ($bl === null ? 'Index erst nach Festschreiben der EnB' : 'noch kein bewertbarer Tag')
+            : (($idx <= 1 ? self::N(100 * (1 - $idx), 1) . ' % besser' : self::N(100 * ($idx - 1), 1) . ' % schlechter') . ' als die normalisierte EnB');
+        $lastCum = $cusum ? end($cusum)[1] : null;
+
+        $html .= '<section class="kc-card">'
+            . '<div class="kc-h">EnPI · ' . self::E(self::MonthLabel(strtotime($lastKey . '-01'))) . ' <span>'
+                . ($cur ? $cur['nEval'] . ' von ' . $cur['n'] . ' Tagen bewertet' : '') . '</span></div>'
+            . '<div class="kc-label">EnPI-Index (Ist ÷ EnB normalisiert)</div>'
+            . '<div class="kc-big" style="color:' . $idxColor . '">' . self::O($idx, 3) . '</div>'
+            . '<div class="kc-bigsub">' . self::E($idxSub) . '</div>'
+            . '<div class="kc-pair">'
+                . '<div><div class="kc-label">Energie Ist (bewertete Tage)</div><div class="kc-num">' . self::O(($cur['eExp'] ?? 0) > 0 ? $cur['eKwh'] : null, 0)
+                    . (($cur['eExp'] ?? 0) > 0 ? '<small>kWh</small>' : '') . '</div></div>'
+                . '<div><div class="kc-label">Energie erwartet (EnB)</div><div class="kc-num">' . self::O(($cur['eExp'] ?? 0) > 0 ? $cur['eExp'] : null, 0)
+                    . (($cur['eExp'] ?? 0) > 0 ? '<small>kWh</small>' : '') . '</div></div>'
+                . '<div><div class="kc-label">kWh/m³ Ist</div><div class="kc-num" style="color:' . self::SpecColor($cur['spec'] ?? null) . '">'
+                    . self::O($cur['spec'] ?? null, 4) . '</div></div>'
+                . '<div><div class="kc-label">kWh/m³ EnB normalisiert</div><div class="kc-num">' . self::O($cur['specN'] ?? null, 4) . '</div></div>'
+                . '<div><div class="kc-label">Einsparung Monat</div><div class="kc-num">' . self::O($cur['sav'] ?? null, 0)
+                    . (($cur['sav'] ?? null) !== null ? '<small>kWh · ' . self::N($cur['sav'] * $price, 0) . ' €</small>' : '') . '</div></div>'
+                . '<div><div class="kc-label">Σ seit EnB (CUSUM)</div><div class="kc-num">' . self::O($lastCum, 0)
+                    . ($lastCum !== null ? '<small>kWh</small>' : '') . '</div></div>'
+                . '<div><div class="kc-label">Gültige / bewertete Tage</div><div class="kc-num">' . ($cur ? $cur['nValid'] . ' / ' . $cur['nEval'] : '–')
+                    . '<small>von ' . ($cur['n'] ?? 0) . '</small></div></div>'
+                . '<div><div class="kc-label">außerhalb Modellbereich</div><div class="kc-num"' . (($cur['outside'] ?? 0) > 0 ? ' style="color:#d97706"' : '') . '>'
+                    . ($cur['outside'] ?? 0) . '<small>Tage</small></div></div>'
+            . '</div></section>';
+
+        // --- B: Energetische Ausgangsbasis ---
+
+        $html .= '<section class="kc-card"><div class="kc-h">Energetische Ausgangsbasis (EnB) <span>'
+            . ($bl ? 'festgeschrieben ' . date('d.m.Y H:i', (int)$bl['created']) : 'nicht festgelegt') . '</span></div>';
+
+        if ($bl === null) {
+
+            $html .= '<div class="kc-formula">Tageswerte werden gesammelt</div>'
+                . '<dl class="kc-kv">'
+                . '<dt>Gültige Tage</dt><dd>' . $nValid . ' von ' . count($ev) . '</dd>'
+                . '<dt>Erster Tag</dt><dd>' . ($ev ? date('d.m.Y', strtotime((string)array_key_first($ev))) : '–') . '</dd>'
+                . '<dt>Modell (Formular)</dt><dd>' . ($this->ReadPropertyInteger('EnPIModel') === 1
+                    ? 'Regression ' . implode(', ', $this->EnPIVarNames()) : 'Verhältnis kWh/m³') . '</dd>'
+                . '</dl><div class="kc-issues">'
+                . '<div class="kc-issue info">1. EnB-Zeitraum im Formular wählen (repräsentativ, möglichst 12 Monate).</div>'
+                . '<div class="kc-issue info">2. „EnB berechnen“ → Gütekriterien prüfen → „EnB festschreiben“.</div>'
+                . '</div></section>';
+
+        } else {
+
+            $tTxt = [];
+            foreach (array_merge(['a'], $bl['vars']) as $i => $nm) {
+                if ($bl['model'] === 'regression') {
+                    $tTxt[] = $nm . ' ' . self::O($bl['t'][$i] ?? null, 1);
+                }
+            }
+
+            $rangeTxt = isset($bl['range']['V'])
+                ? self::N($bl['range']['V'][0], 0) . ' – ' . self::N($bl['range']['V'][1], 0) . ' m³/Tag'
+                : '–';
+
+            $html .= '<div class="kc-formula" title="' . self::E(self::ModelFormula($bl)) . '">' . self::E(self::ModelFormula($bl)) . '</div>'
+                . '<dl class="kc-kv">'
+                . '<dt>Zeitraum</dt><dd>' . date('d.m.Y', strtotime($bl['start'])) . ' – ' . date('d.m.Y', strtotime($bl['end'])) . '</dd>'
+                . '<dt>Gültige Tage</dt><dd>' . $bl['n'] . ' von ' . $bl['nAll'] . ' (Abdeckung ≥ ' . (int)$bl['minCoverage'] . ' %)</dd>'
+                . '<dt>R² · CV(RMSE)</dt><dd>' . self::O($bl['r2'], 3) . ' · ' . self::O($bl['cv'], 1) . ' %</dd>'
+                . ($tTxt ? '<dt>t-Werte</dt><dd>' . self::E(implode(' · ', $tTxt)) . '</dd>' : '')
+                . '<dt>Gültigkeitsbereich V</dt><dd>' . $rangeTxt . '</dd>'
+                . '<dt>Ø Netzdruck EnB / aktuell</dt><dd>' . self::O($bl['pAvg'], 2) . ' / ' . self::O($pMonth, 2) . ' bar</dd>'
+                . '<dt>Quellen</dt><dd title="' . self::E($bl['srcE'] . ' / ' . $bl['srcV']) . '">' . self::E($bl['srcE'] . ' / ' . $bl['srcV']) . '</dd>'
+                . '</dl><div class="kc-issues">';
+
+            foreach (array_slice($static, 0, 2) as $i) {
+                $html .= '<div class="kc-issue" title="' . self::E($i) . '">' . self::E($i) . '</div>';
+            }
+
+            foreach (array_slice($bl['hints'] ?? [], 0, $static ? 0 : 1) as $h) {
+                $html .= '<div class="kc-issue info" title="' . self::E($h) . '">' . self::E($h) . '</div>';
+            }
+
+            if (!$static) {
+                $html .= '<div class="kc-issue ok">Gütekriterien erfüllt (R² ≥ ' . self::N($bl['minR2'], 2)
+                    . ', CV ≤ ' . self::N($bl['maxCV'], 0) . ' %) · statische Faktoren unverändert</div>';
+            }
+
+            $html .= '</div></section>';
+        }
+
+        // --- C: Streudiagramm E über V ---
+
+        $html .= $this->EnPIScatter($ev, $bl);
+
+        // --- D: CUSUM ---
+
+        $html .= self::EnPICusum($cusum, $price);
+
+        $html .= '</div>'; // kc-etop
+
+        // ========== Untere Reihe ==========
+
+        $html .= '<div class="kc-ebottom">';
+
+        // --- Tage ---
+
+        $nRows = max(5, min(31, $this->ReadPropertyInteger('ReportDays')));
+        $rows = array_slice(array_reverse($ev), 0, $nRows);
+        $rh = number_format(min(30.0, 410.0 / ($nRows + 2)), 1, '.', '');
+        $wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+        $html .= '<section class="kc-card kc-tablecard">'
+            . '<div class="kc-h">Tageswerte · letzte ' . $nRows . ' Produktionstage <span>Index &lt; 1 = besser als EnB · grau = nicht bewertbar</span></div>'
+            . '<div class="kc-tablewrap"><table class="kc-table" style="--rh:' . $rh . ';--fs:12.5">'
+            . '<colgroup><col>' . self::Cols([74, 74, 62, 58, 70, 82, 62, 86, 72, 22]) . '</colgroup>'
+            . '<thead><tr><th class="l">Tag</th><th>E kWh</th><th>V m³</th><th>Ø p bar</th><th>Ø T °C</th><th>kWh/m³</th>'
+            . '<th>E erw. kWh</th><th>Index</th><th>Einsp. kWh</th><th>Abdeck.</th><th></th></tr></thead><tbody>';
+
+        foreach ($rows as $e) {
+
+            $ts = strtotime($e['d']);
+            $na = empty($e['valid']) ? ' na' : '';
+            $title = trim(($e['flags'] ?? '') . (!empty($e['outside']) ? ' · außerhalb Modellbereich' : '') . ' · ' . ($e['src'] ?? ''), ' ·');
+            $dot = empty($e['valid'])
+                ? self::Dot('warn', 'ungültig: ' . $title)
+                : ($e['phase'] === 'report' ? (!empty($e['outside']) ? self::Dot('warn', $title) : self::Dot('good', 'bewertet ' . $title))
+                    : self::Dot('blue', ($e['phase'] === 'base' ? 'EnB-Zeitraum ' : 'vor EnB ') . $title));
+            $ic = $e['idx'] === null ? '' : ($e['idx'] <= 1 ? '#16a34a' : ($e['idx'] <= 1.03 ? '#d97706' : '#dc2626'));
+
+            $html .= '<tr title="' . self::E($title) . '">'
+                . '<td class="l"><strong>' . $wd[(int)date('w', $ts)] . '</strong> ' . date('d.m.y', $ts) . '</td>'
+                . '<td class="em' . $na . '">' . self::N($e['kwh'], 0) . '</td>'
+                . '<td class="' . $na . '">' . self::N($e['m3'], 0) . '</td>'
+                . '<td class="' . $na . '">' . self::O($e['p'] ?? null, 2) . '</td>'
+                . '<td class="' . $na . '">' . self::O($e['amb'] ?? null, 1) . '</td>'
+                . '<td class="em' . $na . '" style="color:' . ($na ? '' : self::SpecColor($e['spec'])) . '">' . self::O($e['spec'], 4) . '</td>'
+                . '<td>' . self::O($e['exp'], 0) . '</td>'
+                . '<td class="em" style="color:' . $ic . '">' . self::O($e['idx'], 3) . '</td>'
+                . '<td>' . self::O($e['sav'], 0) . '</td>'
+                . '<td class="' . $na . '">' . self::N(100 * (float)($e['cov'] ?? 0), 0) . ' %</td>'
+                . '<td class="c">' . $dot . '</td></tr>';
+        }
+
+        if (!$rows) {
+            $html .= '<tr><td class="l" colspan="11">Noch kein Produktionstag abgeschlossen (Tagesabschluss nach der Nachtschicht).</td></tr>';
+        }
+
+        $html .= '</tbody></table></div></section>';
+
+        // --- Monate ---
+
+        $mRows = array_slice(array_reverse($months), 0, 12);
+        $rhM = number_format(min(30.0, 360.0 / (count($mRows) + 2)), 1, '.', '');
+
+        $html .= '<section class="kc-card kc-tablecard">'
+            . '<div class="kc-h">Monate <span>Index über bewertete Tage · ' . self::Dot('good', 'Berichtszeitraum') . ' bewertet '
+                . self::Dot('blue', 'EnB') . ' EnB</span></div>'
+            . '<div class="kc-tablewrap"><table class="kc-table" style="--rh:' . $rhM . ';--fs:12.5">'
+            . '<colgroup><col>' . self::Cols([72, 78, 68, 60, 86, 56, 60, 22]) . '</colgroup>'
+            . '<thead><tr><th class="l">Monat</th><th>E kWh</th><th>V m³</th><th>kWh/m³</th><th>Index</th><th>Einsp. kWh</th>'
+            . '<th>€</th><th>Tage</th><th></th></tr></thead><tbody>';
+
+        foreach ($mRows as $m) {
+
+            $ts = strtotime($m['key'] . '-01');
+            $ic = $m['idx'] === null ? '' : ($m['idx'] <= 1 ? '#16a34a' : ($m['idx'] <= 1.03 ? '#d97706' : '#dc2626'));
+            $rep = $m['phase'] === 'report';
+
+            $html .= '<tr>'
+                . '<td class="l">' . self::E(self::MonthLabel($ts)) . '</td>'
+                . '<td class="em">' . self::N($m['kwh'], 0) . '</td>'
+                . '<td>' . self::N($m['m3'], 0) . '</td>'
+                . '<td class="em" style="color:' . self::SpecColor($m['spec']) . '">' . self::O($m['spec'], 4) . '</td>'
+                . '<td class="em" style="color:' . $ic . '">' . self::O($m['idx'], 3) . '</td>'
+                . '<td>' . self::O($rep ? $m['sav'] : null, 0) . '</td>'
+                . '<td>' . self::O($rep && $m['sav'] !== null ? $m['sav'] * $price : null, 0) . '</td>'
+                . '<td>' . $m['nEval'] . '/' . $m['n'] . '</td>'
+                . '<td class="c">' . ($rep ? self::Dot('good', 'Berichtszeitraum') : self::Dot('blue', 'EnB / vor EnB')) . '</td></tr>';
+        }
+
+        if (!$mRows) {
+            $html .= '<tr><td class="l" colspan="9">Noch keine Daten.</td></tr>';
+        }
+
+        $html .= '</tbody></table></div></section>';
+
+        $html .= '</div>'; // kc-ebottom
+
+        // ========== Fuß ==========
+
+        $events = json_decode($this->ReadAttributeString('EnPIEvents'), true) ?: [];
+        $lastEv = end($events);
+
+        $html .= '<footer class="kc-foot">'
+            . 'Normalisierung: E erw. = EnB-Modell mit den relevanten Variablen des Tages · Index = E ÷ E erw. · Einsparung = E erw. − E'
+            . ' · gültig: 3 Schichten, Abdeckung ≥ ' . $this->ReadPropertyInteger('MinCoverage') . ' %, kein Zählersprung'
+            . ' · Journal: enpi/KMON_' . $this->InstanceID . '_EnPI_Tage.csv'
+            . ($lastEv ? ' · letztes Ereignis ' . self::E($lastEv[0] . ' ' . $lastEv[1]) : '')
+            . '</footer>';
+
+        return $html . '</div></div>';
+    }
+
+
+    /** Streudiagramm Tagesenergie über Liefermenge mit EnB-Modell */
+    private function EnPIScatter(array $ev, ?array $bl): string
+    {
+        $pts = array_values(array_filter($ev, static function ($e) {
+            return !empty($e['valid']) && $e['m3'] > 0;
+        }));
+
+        $head = '<section class="kc-card kc-chartcard"><div class="kc-h">E über V je Tag <span>';
+
+        if (count($pts) < 3) {
+            return $head . 'zu wenige gültige Tage</span></div><div class="kc-chart"></div></section>';
+        }
+
+        $xs = array_column($pts, 'm3');
+        $ys = array_column($pts, 'kwh');
+        $x0 = 0.0;
+        $x1 = max($xs) * 1.05;
+        $y0 = 0.0;
+        $y1 = max($ys) * 1.08;
+
+        $groups = ['pre' => '', 'base' => '', 'report' => ''];
+
+        foreach ($pts as $e) {
+            $x = 1000.0 * ($e['m3'] - $x0) / max(1e-9, $x1 - $x0);
+            $y = 300.0 - 300.0 * ($e['kwh'] - $y0) / max(1e-9, $y1 - $y0);
+            $groups[$e['phase']] .= 'M' . number_format($x, 1, '.', '') . ' ' . number_format($y, 1, '.', '') . 'h0.01';
+        }
+
+        $line = '';
+
+        if ($bl !== null) {
+
+            $mk = function (float $v) use ($bl): float {
+                $day = ['m3' => $v, 'amb' => $bl['mean']['T'] ?? null, 'p' => $bl['mean']['p'] ?? null];
+                return (float)self::Predict($bl, $day);
+            };
+
+            [$lo, $hi] = $bl['range']['V'];
+            $pl = [];
+
+            foreach ([$x0, $lo, $hi, $x1] as $i => $v) {
+                $pl[] = number_format(1000.0 * ($v - $x0) / ($x1 - $x0), 1, '.', '') . ','
+                    . number_format(300.0 - 300.0 * max(0.0, min($y1, $mk($v)) - $y0) / ($y1 - $y0), 1, '.', '');
+            }
+
+            $line = '<polyline points="' . $pl[0] . ' ' . $pl[1] . '" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>'
+                . '<polyline points="' . $pl[1] . ' ' . $pl[2] . '" fill="none" stroke="#54575A" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+                . '<polyline points="' . $pl[2] . ' ' . $pl[3] . '" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>';
+        }
+
+        $dot = static function (string $d, string $color): string {
+            return $d === '' ? '' : '<path d="' . $d . '" stroke="' . $color . '" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="0.8"/>';
+        };
+
+        $svg = '<svg viewBox="0 0 1000 300" preserveAspectRatio="none">'
+            . '<line x1="0" y1="299.5" x2="1000" y2="299.5" stroke="#cbd5e1" stroke-width="1" vector-effect="non-scaling-stroke"/>'
+            . '<line x1="0.5" y1="0" x2="0.5" y2="300" stroke="#cbd5e1" stroke-width="1" vector-effect="non-scaling-stroke"/>'
+            . '<line x1="0" y1="150" x2="1000" y2="150" stroke="#f1f5f9" stroke-width="1" vector-effect="non-scaling-stroke"/>'
+            . $dot($groups['pre'], '#cbd5e1') . $dot($groups['base'], '#93c5fd') . $line . $dot($groups['report'], '#16a34a')
+            . '</svg>';
+
+        return $head . 'y 0–' . self::N($y1, 0) . ' kWh · x 0–' . self::N($x1, 0) . ' m³</span></div>'
+            . '<div class="kc-chart">' . $svg . '</div>'
+            . '<div class="kc-legend">'
+                . '<span><i style="background:#93c5fd"></i>EnB-Zeitraum</span>'
+                . '<span><i style="background:#16a34a"></i>Berichtszeitraum</span>'
+                . ($bl !== null ? '<span><i style="background:#54575A"></i>EnB-Modell</span>' : '')
+                . '<span><i style="background:#cbd5e1"></i>vor EnB</span>'
+            . '</div></section>';
+    }
+
+
+    /** kumulierte Einsparung seit Ende des EnB-Zeitraums */
+    private static function EnPICusum(array $series, float $price): string
+    {
+        $head = '<section class="kc-card kc-chartcard"><div class="kc-h">CUSUM · kumulierte Einsparung <span>';
+
+        if (count($series) < 2) {
+            return $head . 'ab dem 2. Tag nach EnB-Ende</span></div><div class="kc-chart"></div></section>';
+        }
+
+        $vals = array_column($series, 1);
+        $lo = min(0.0, min($vals));
+        $hi = max(0.0, max($vals));
+        $pad = max(1.0, 0.08 * ($hi - $lo));
+        $lo -= $pad;
+        $hi += $pad;
+        $n = count($series);
+
+        $pts = [];
+
+        foreach ($series as $i => $s) {
+            $pts[] = number_format(1000.0 * $i / ($n - 1), 1, '.', '') . ','
+                . number_format(300.0 - 300.0 * ($s[1] - $lo) / ($hi - $lo), 1, '.', '');
+        }
+
+        $zero = number_format(300.0 - 300.0 * (0 - $lo) / ($hi - $lo), 1, '.', '');
+        $last = end($vals);
+        $color = $last >= 0 ? '#16a34a' : '#dc2626';
+
+        $svg = '<svg viewBox="0 0 1000 300" preserveAspectRatio="none">'
+            . '<line x1="0" y1="' . $zero . '" x2="1000" y2="' . $zero . '" stroke="#94a3b8" stroke-width="1" vector-effect="non-scaling-stroke"/>'
+            . '<polygon points="0,' . $zero . ' ' . implode(' ', $pts) . ' 1000,' . $zero . '" fill="' . $color . '" fill-opacity="0.08"/>'
+            . '<polyline points="' . implode(' ', $pts) . '" fill="none" stroke="' . $color . '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>'
+            . '</svg>';
+
+        return $head . self::N($last, 0) . ' kWh · ' . self::N($last * $price, 0) . ' €</span></div>'
+            . '<div class="kc-chart">' . $svg . '</div>'
+            . '<div class="kc-chartnote"><span>' . date('d.m.y', strtotime($series[0][0])) . '</span><span>steigend = Einsparung, fallend = Mehrverbrauch</span><span>'
+                . date('d.m.y', strtotime(end($series)[0])) . '</span></div>'
+            . '</section>';
     }
 }

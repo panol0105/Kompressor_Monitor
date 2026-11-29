@@ -103,3 +103,53 @@ Lastanteil Schicht, Leerlaufenergie Monat, Motorstarts Schicht.
 Öffentliche Funktionen: `KMON_Update($id)`, `KMON_Render($id)`, `KMON_ResetData($id)`.
 
 Hinweis: Archivschlüssel ist der Kompressorname – Umbenennen startet einen neuen Verlauf.
+
+## 6. EnPI nach ISO 50001 / ISO 50006
+
+### Was das Modul macht
+
+| Schritt | Umsetzung |
+|---|---|
+| EnPI-Grenze | Druckluftstation (Kompressoren; mit SAM-Gesamtarbeit inkl. Trockner/Steuerung) |
+| Bezugszeitraum | Produktionstag = Früh + Spät + Nacht (Nacht = Datum Schichtbeginn); Monate aus Tagen |
+| Relevante Variablen | Liefermenge V (m³/Tag), optional Umgebungstemperatur T, Netzdruck p |
+| EnPI | spez. Energie kWh/m³ (Verhältnis) und EnPI-Index = E_ist ÷ E_erwartet (Modell) |
+| EnB | Zeitraum wählbar, Modell Verhältnis oder lineare Regression `E = a + b·V (+ c·T) (+ d·p)` |
+| Gütekriterien | n ≥ 30 (Regression), R², CV(RMSE), \|t\| ≥ 2 je Variable, Steigung > 0 – sonst kein Festschreiben |
+| Normalisierung | E_erwartet = EnB-Modell mit den Variablen des Berichtstags |
+| Verbesserung | Index < 1, Einsparung = E_erwartet − E_ist, CUSUM ab Ende EnB-Zeitraum |
+| Datenqualität | Tag gültig nur mit 3 Schichten, Abdeckung ≥ 95 %, ohne Zählersprung; Tage außerhalb des Modellbereichs markiert |
+| Statische Faktoren | Prüfung Ø Netzdruck, Kompressorbestand, Messquelle, Schichtbeginn → Hinweis „EnB-Anpassung prüfen“ |
+| Nachweis | CSV-Tagesjournal (mit EnB-ID je Tag), Ereignisprotokoll (EnB, Konfigurationsänderungen, Import/Export), Archivsteuerung |
+
+Dateien unter `<Symcon>/enpi/`: `KMON_<ID>_EnPI_Tage.csv`, `KMON_<ID>_EnPI_Protokoll.csv`, Exporte.
+Variablen `EnPI_*` werden **einmal je Produktionstag** gesetzt (Zeitstempel = Tagesabschluss ca. 06:00
+des Folgetags) und automatisch geloggt. Maßgeblich mit Datum ist das CSV-Journal.
+
+Hinweis: Der EnPI-Monat besteht aus Produktionstagen (01. 06:00 bis 01. des Folgemonats 06:00), der
+Monat im Haupt-Dashboard aus Kalenderzeit – die Werte weichen daher leicht ab.
+
+### Vorgehen (normkonform)
+
+1. **Festlegen und dokumentieren** (Energieteam): Druckluft als SEU, EnPI-Grenze, Bezugsgröße,
+   relevante Variablen und statische Faktoren (Netzdruck-Sollwert, Kompressorbestand, Schichtmodell),
+   Methode und Gütekriterien – vor der Auswertung.
+2. **Messung absichern**: Energie über eigene Zähler (geeicht/kalibriert, Genauigkeit bekannt).
+   Die SAM-Liefermenge kann berechnet sein – für einen belastbaren Nachweis einen
+   Volumenstrom-/Volumenzähler einbinden (Feld „Volumenzähler“ bzw. „Volumenstrom gemessen“).
+3. **Daten sammeln**: Das Modul baut das Tagesjournal ab Inbetriebnahme auf; ältere Daten
+   (z. B. Vorjahr aus SAM oder Symcon-Archiv) per „Tageswerte importieren“ nachtragen.
+4. **EnB bilden**: repräsentativer Zeitraum, idealerweise 12 Monate (Saison). „EnB berechnen“ →
+   Ergebnis prüfen (Grundlast-Hinweis, Signifikanz, R², CV) → „EnB festschreiben“.
+   Nicht signifikante Variablen weglassen. Bei nennenswerter Grundlast Regression statt kWh/m³.
+5. **Bewerten**: Index, Einsparung und CUSUM im EnPI-Bericht; Monatswerte für das Management-Review.
+6. **EnB anpassen nur mit Begründung**: wenn die EnPIs die Leistung nicht mehr abbilden, statische
+   Faktoren sich wesentlich ändern oder nach vorab festgelegter Methode. Maßnahmen (z. B.
+   Druckabsenkung, Leckagebeseitigung) sind **keine** Anpassungsgründe – sie sind die Verbesserung.
+   Jede neue EnB erhält eine ID und wird protokolliert.
+
+Die Schwellen R² ≥ 0,75 und CV(RMSE) ≤ 20 % sind Praxiswerte, keine Normvorgaben – im
+Formular einstellbar (Änderungen werden protokolliert).
+
+Bezug: ISO 50001:2018 (6.3–6.6, 9.1, 7.5), ISO 50006:2023 / DIN EN ISO 50006:2025,
+ergänzend ISO 50015 (Messung und Verifizierung) und ISO 11011 (Bewertung Druckluftsysteme).
