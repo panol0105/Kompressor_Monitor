@@ -1,0 +1,150 @@
+{
+    "elements": [
+        {
+            "type": "ExpansionPanel",
+            "caption": "Kompressoren",
+            "expanded": true,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Je Kompressor eine Zeile. Strom bevorzugt über einen eigenen Energiezähler (kWh, fortlaufend). Ohne Zähler wird die Leistung (kW) integriert."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Statuswort SAM 4.0: ungerade Kompressoren (K1, K3 …) = High-Byte, gerade (K2, K4 …) = Low-Byte. Komm.-Nr. = Kompressornummer im SAM (Bit in ID 58)."
+                },
+                {
+                    "type": "List",
+                    "name": "Compressors",
+                    "caption": "Kompressoren",
+                    "rowCount": 8,
+                    "add": true,
+                    "delete": true,
+                    "changeOrder": true,
+                    "columns": [
+                        { "caption": "Name", "name": "Name", "width": "150px", "add": "K1", "edit": { "type": "ValidationTextBox" } },
+                        { "caption": "Statuswort (SAM)", "name": "StatusVar", "width": "190px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        {
+                            "caption": "Byte",
+                            "name": "Byte",
+                            "width": "190px",
+                            "add": 1,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    { "caption": "High-Byte (K1, K3, K5 …)", "value": 1 },
+                                    { "caption": "Low-Byte (K2, K4, K6 …)", "value": 0 }
+                                ]
+                            }
+                        },
+                        { "caption": "Komm.-Nr.", "name": "CommNo", "width": "90px", "add": 0, "edit": { "type": "NumberSpinner", "minimum": 0, "maximum": 16 } },
+                        { "caption": "Energiezähler kWh", "name": "EnergyVar", "width": "190px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        { "caption": "Leistung kW", "name": "PowerVar", "width": "190px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        { "caption": "Liefermenge m³/min", "name": "FlowVar", "width": "190px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        { "caption": "VET °C", "name": "VETVar", "width": "170px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        { "caption": "Drehzahl rpm", "name": "RPMVar", "width": "170px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        { "caption": "Nennleistung kW", "name": "RatedKW", "width": "auto", "add": 0, "edit": { "type": "NumberSpinner", "digits": 1, "minimum": 0 } }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Station (SIGMA AIR MANAGER 4.0)",
+            "items": [
+                { "type": "Label", "caption": "Einheiten wie von der Modbus-Vorlage angelegt: bar, m³/min, kW, kWh, m³, kW/(m³/min). Nicht vorhandene Werte auf 0 lassen." },
+                { "type": "SelectVariable", "name": "StPressureVar", "caption": "Netzdruck (bar) · ID 46" },
+                { "type": "SelectVariable", "name": "StFlowVar", "caption": "Liefervolumenstrom (m³/min) · ID 48" },
+                { "type": "SelectVariable", "name": "StPowerVar", "caption": "Elektrische Leistung (kW) · ID 50" },
+                { "type": "SelectVariable", "name": "StVolumeVar", "caption": "Gesamtliefervolumen (m³, Zähler) · ID 52" },
+                { "type": "SelectVariable", "name": "StEnergyVar", "caption": "Elektrische Gesamtarbeit (kWh, Zähler) · ID 54" },
+                { "type": "SelectVariable", "name": "StSpecificVar", "caption": "Spezifische Leistung aktuell (kW/(m³/min)) · ID 56" },
+                { "type": "SelectVariable", "name": "StCommVar", "caption": "Kommunikationsstörung Kompressoren (Wort) · ID 58" },
+                { "type": "SelectVariable", "name": "StStatusVar", "caption": "Stationsstatus (Wort) · ID 59" },
+                { "type": "SelectVariable", "name": "StPANumberVar", "caption": "PA-Nummer (muss 0 sein) · ID 47" },
+                { "type": "SelectVariable", "name": "ProductionVar", "caption": "Optional: Produktion läuft (bool) – für Leckagemessung bei Stillstand" },
+                {
+                    "type": "Select",
+                    "name": "StationEnergySource",
+                    "caption": "Energie Station",
+                    "options": [
+                        { "caption": "Summe der Kompressoren (Zähler)", "value": 0 },
+                        { "caption": "SAM Gesamtarbeit (ID 54)", "value": 1 }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Trockner (optional)",
+            "items": [
+                { "type": "Label", "caption": "D1/D2 = ID 42, D3/D4 = ID 43 … ungerade Trockner = High-Byte, gerade = Low-Byte." },
+                {
+                    "type": "List",
+                    "name": "Dryers",
+                    "caption": "Trockner",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        { "caption": "Name", "name": "Name", "width": "200px", "add": "Trockner 1", "edit": { "type": "ValidationTextBox" } },
+                        { "caption": "Statuswort (SAM)", "name": "StatusVar", "width": "220px", "add": 0, "edit": { "type": "SelectVariable" } },
+                        {
+                            "caption": "Byte",
+                            "name": "Byte",
+                            "width": "auto",
+                            "add": 1,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    { "caption": "High-Byte (D1, D3 …)", "value": 1 },
+                                    { "caption": "Low-Byte (D2, D4 …)", "value": 0 }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Einstellungen",
+            "items": [
+                { "type": "ValidationTextBox", "name": "Title", "caption": "Titel" },
+                { "type": "NumberSpinner", "name": "PricePerKWh", "caption": "Strompreis", "suffix": "€/kWh", "digits": 4, "minimum": 0 },
+                { "type": "NumberSpinner", "name": "ShiftStart", "caption": "Beginn Frühschicht (Stunde, 3 × 8 h)", "minimum": 0, "maximum": 7 },
+                { "type": "NumberSpinner", "name": "Interval", "caption": "Messwertverarbeitung", "suffix": "s", "minimum": 5 },
+                { "type": "NumberSpinner", "name": "HtmlRefresh", "caption": "HTML-Aktualisierung", "suffix": "s", "minimum": 10 },
+                { "type": "NumberSpinner", "name": "MaxGap", "caption": "Max. Abstand zweier Messungen (sonst Messlücke)", "suffix": "s", "minimum": 30 },
+                { "type": "NumberSpinner", "name": "StaleSeconds", "caption": "Messwert veraltet nach (0 = aus)", "suffix": "s", "minimum": 0 },
+                { "type": "NumberSpinner", "name": "Days", "caption": "Tage in der Schichttabelle", "minimum": 1, "maximum": 10 },
+                { "type": "NumberSpinner", "name": "MonthRows", "caption": "Monate in der Monatstabelle", "minimum": 3, "maximum": 24 },
+                { "type": "NumberSpinner", "name": "ChartHours", "caption": "Verlauf", "suffix": "h", "minimum": 1, "maximum": 24 },
+                { "type": "NumberSpinner", "name": "ArchiveShifts", "caption": "Gespeicherte Schichten", "minimum": 30, "maximum": 400 },
+                { "type": "NumberSpinner", "name": "ArchiveMonths", "caption": "Gespeicherte Monate", "minimum": 12, "maximum": 120 },
+                { "type": "Label", "caption": "Ohne Statuswort: Zustand aus Leistung / Nennleistung (Schwellen in %)." },
+                { "type": "NumberSpinner", "name": "IdleThresholdPct", "caption": "Leerlauf ab", "suffix": "%", "digits": 0, "minimum": 1, "maximum": 60 },
+                { "type": "NumberSpinner", "name": "LoadThresholdPct", "caption": "Last ab", "suffix": "%", "digits": 0, "minimum": 10, "maximum": 95 },
+                {
+                    "type": "Select",
+                    "name": "Font",
+                    "caption": "Schrift Poppins",
+                    "options": [
+                        { "caption": "Lokal (webfront/user/fonts/)", "value": "lokal" },
+                        { "caption": "Google Fonts (Internet nötig)", "value": "google" },
+                        { "caption": "Systemschrift", "value": "system" }
+                    ]
+                }
+            ]
+        }
+    ],
+    "actions": [
+        { "type": "Button", "caption": "Jetzt aktualisieren", "onClick": "KMON_Update($id);" },
+        { "type": "Button", "caption": "Dashboard neu zeichnen", "onClick": "KMON_Render($id);" },
+        { "type": "Button", "caption": "Archiv & Zustand zurücksetzen", "confirm": "Alle Schicht- und Monatsdaten werden gelöscht. Fortfahren?", "onClick": "KMON_ResetData($id);" }
+    ],
+    "status": [
+        { "code": 102, "icon": "active", "caption": "Aktiv" },
+        { "code": 104, "icon": "inactive", "caption": "Keine Kompressoren konfiguriert" }
+    ]
+}

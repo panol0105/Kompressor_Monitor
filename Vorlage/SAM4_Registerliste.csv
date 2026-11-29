@@ -1,0 +1,323 @@
+﻿Bereich;Gerät;Bezeichnung;ID;Input-Register (FC04);Protokolladresse FC04;Holding-Register (FC03);Protokolladresse FC03;Datentyp;Einheit Rohwert;Faktor → Symcon;Einheit Symcon;Bit / Byte;Hinweis
+Station;SAM 4.0;Netzdruck;46;30047;46;40303;302;INT16;mbar;0,001;bar;;
+Station;SAM 4.0;PA-Nummer (0 = SAM-Prozessdaten);47;30048;47;40304;303;INT16;;1;;;muss 0 sein
+Station;SAM 4.0;Liefervolumenstrom Drucklufterzeuger (High/Low);48;30049;48;40305;304;INT32;0,001 m³/min;0,001;m³/min;;2 Register, High-Word zuerst
+Station;SAM 4.0;Elektrische Leistungsaufnahme Drucklufterzeuger (High/Low);50;30051;50;40307;306;INT32;0,001 kW;0,001;kW;;2 Register, High-Word zuerst
+Station;SAM 4.0;Gesamtliefervolumen Drucklufterzeuger (High/Low);52;30053;52;40309;308;UINT32;m³;1;m³;;Zähler
+Station;SAM 4.0;Elektrische Gesamtarbeit Drucklufterzeuger (High/Low);54;30055;54;40311;310;UINT32;kWh;1;kWh;;Zähler
+Station;SAM 4.0;Spezifische Leistung aktuell;56;30057;56;40313;312;INT16;0,001 kW/(m³/min);0,001;kW/(m³/min);;
+Station;SAM 4.0;Spezifische Leistung seit letztem Reset;57;30058;57;40314;313;INT16;0,001 kW/(m³/min);0,001;kW/(m³/min);;
+Station;SAM 4.0;Kommunikationsstörung Kompressoren;58;30059;58;40315;314;WORD;;1;;K1…K8 = Bit 8…15 · K9…K16 = Bit 0…7;
+Station;SAM 4.0;Stationsstatus: Druckluftstation AUS;59;30060;59;40316;315;WORD (Bit);;;;Bit 9;
+Station;SAM 4.0;Stationsstatus: Handbetrieb;59;30060;59;40316;315;WORD (Bit);;;;Bit 10;
+Station;SAM 4.0;Stationsstatus: Automatikbetrieb;59;30060;59;40316;315;WORD (Bit);;;;Bit 11;
+Station;SAM 4.0;Stationsstatus: Zeitsteuerung eingeschaltet;59;30060;59;40316;315;WORD (Bit);;;;Bit 12;
+Station;SAM 4.0;Stationsstatus: Fernbetrieb eingeschaltet;59;30060;59;40316;315;WORD (Bit);;;;Bit 13;
+Station;SAM 4.0;Stationsstatus: Sammelstörung;59;30060;59;40316;315;WORD (Bit);;;;Bit 5;
+Station;SAM 4.0;Stationsstatus: Sammelwartung;59;30060;59;40316;315;WORD (Bit);;;;Bit 6;
+Station;SAM 4.0;Stationsstatus: Kommunikationsstörung Leittechnik;59;30060;59;40316;315;WORD (Bit);;;;Bit 7;
+Station;SAM 4.0;Überwachungszähler (nur Fernsteuerung);28;30029;28;40285;284;INT16;;1;;;nicht angelegt – nur für Fernsteuerung
+Kompressor;K1;Kompressor EIN;0;30001;0;40257;256;WORD (Bit);;;;Bit 8 (High-Byte);
+Kompressor;K1;Kompressor EIN + Fernbetrieb EIN;0;30001;0;40257;256;WORD (Bit);;;;Bit 9 (High-Byte);
+Kompressor;K1;Motor läuft;0;30001;0;40257;256;WORD (Bit);;;;Bit 10 (High-Byte);
+Kompressor;K1;Lastlauf;0;30001;0;40257;256;WORD (Bit);;;;Bit 11 (High-Byte);
+Kompressor;K1;Leerlauf;0;30001;0;40257;256;WORD (Bit);;;;Bit 12 (High-Byte);
+Kompressor;K1;Sammelstörung;0;30001;0;40257;256;WORD (Bit);;;;Bit 13 (High-Byte);
+Kompressor;K1;Sammelwarnung;0;30001;0;40257;256;WORD (Bit);;;;Bit 14 (High-Byte);
+Kompressor;K1;Sammelwartung;0;30001;0;40257;256;WORD (Bit);;;;Bit 15 (High-Byte);
+Kompressor;K1;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);1;30002;1;40258;257;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck
+Kompressor;K1;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);2;30003;2;40259;258;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl
+Kompressor;K1;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);3;30004;3;40260;259;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET
+Kompressor;K2;Kompressor EIN;0;30001;0;40257;256;WORD (Bit);;;;Bit 0 (Low-Byte);
+Kompressor;K2;Kompressor EIN + Fernbetrieb EIN;0;30001;0;40257;256;WORD (Bit);;;;Bit 1 (Low-Byte);
+Kompressor;K2;Motor läuft;0;30001;0;40257;256;WORD (Bit);;;;Bit 2 (Low-Byte);
+Kompressor;K2;Lastlauf;0;30001;0;40257;256;WORD (Bit);;;;Bit 3 (Low-Byte);
+Kompressor;K2;Leerlauf;0;30001;0;40257;256;WORD (Bit);;;;Bit 4 (Low-Byte);
+Kompressor;K2;Sammelstörung;0;30001;0;40257;256;WORD (Bit);;;;Bit 5 (Low-Byte);
+Kompressor;K2;Sammelwarnung;0;30001;0;40257;256;WORD (Bit);;;;Bit 6 (Low-Byte);
+Kompressor;K2;Sammelwartung;0;30001;0;40257;256;WORD (Bit);;;;Bit 7 (Low-Byte);
+Kompressor;K2;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);4;30005;4;40261;260;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck
+Kompressor;K2;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);5;30006;5;40262;261;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl
+Kompressor;K2;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);6;30007;6;40263;262;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET
+Kompressor;K3;Kompressor EIN;7;30008;7;40264;263;WORD (Bit);;;;Bit 8 (High-Byte);
+Kompressor;K3;Kompressor EIN + Fernbetrieb EIN;7;30008;7;40264;263;WORD (Bit);;;;Bit 9 (High-Byte);
+Kompressor;K3;Motor läuft;7;30008;7;40264;263;WORD (Bit);;;;Bit 10 (High-Byte);
+Kompressor;K3;Lastlauf;7;30008;7;40264;263;WORD (Bit);;;;Bit 11 (High-Byte);
+Kompressor;K3;Leerlauf;7;30008;7;40264;263;WORD (Bit);;;;Bit 12 (High-Byte);
+Kompressor;K3;Sammelstörung;7;30008;7;40264;263;WORD (Bit);;;;Bit 13 (High-Byte);
+Kompressor;K3;Sammelwarnung;7;30008;7;40264;263;WORD (Bit);;;;Bit 14 (High-Byte);
+Kompressor;K3;Sammelwartung;7;30008;7;40264;263;WORD (Bit);;;;Bit 15 (High-Byte);
+Kompressor;K3;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);8;30009;8;40265;264;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck
+Kompressor;K3;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);9;30010;9;40266;265;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl
+Kompressor;K3;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);10;30011;10;40267;266;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET
+Kompressor;K4;Kompressor EIN;7;30008;7;40264;263;WORD (Bit);;;;Bit 0 (Low-Byte);
+Kompressor;K4;Kompressor EIN + Fernbetrieb EIN;7;30008;7;40264;263;WORD (Bit);;;;Bit 1 (Low-Byte);
+Kompressor;K4;Motor läuft;7;30008;7;40264;263;WORD (Bit);;;;Bit 2 (Low-Byte);
+Kompressor;K4;Lastlauf;7;30008;7;40264;263;WORD (Bit);;;;Bit 3 (Low-Byte);
+Kompressor;K4;Leerlauf;7;30008;7;40264;263;WORD (Bit);;;;Bit 4 (Low-Byte);
+Kompressor;K4;Sammelstörung;7;30008;7;40264;263;WORD (Bit);;;;Bit 5 (Low-Byte);
+Kompressor;K4;Sammelwarnung;7;30008;7;40264;263;WORD (Bit);;;;Bit 6 (Low-Byte);
+Kompressor;K4;Sammelwartung;7;30008;7;40264;263;WORD (Bit);;;;Bit 7 (Low-Byte);
+Kompressor;K4;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);11;30012;11;40268;267;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck
+Kompressor;K4;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);12;30013;12;40269;268;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl
+Kompressor;K4;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);13;30014;13;40270;269;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET
+Kompressor;K5;Kompressor EIN;14;30015;14;40271;270;WORD (Bit);;;;Bit 8 (High-Byte);
+Kompressor;K5;Kompressor EIN + Fernbetrieb EIN;14;30015;14;40271;270;WORD (Bit);;;;Bit 9 (High-Byte);
+Kompressor;K5;Motor läuft;14;30015;14;40271;270;WORD (Bit);;;;Bit 10 (High-Byte);
+Kompressor;K5;Lastlauf;14;30015;14;40271;270;WORD (Bit);;;;Bit 11 (High-Byte);
+Kompressor;K5;Leerlauf;14;30015;14;40271;270;WORD (Bit);;;;Bit 12 (High-Byte);
+Kompressor;K5;Sammelstörung;14;30015;14;40271;270;WORD (Bit);;;;Bit 13 (High-Byte);
+Kompressor;K5;Sammelwarnung;14;30015;14;40271;270;WORD (Bit);;;;Bit 14 (High-Byte);
+Kompressor;K5;Sammelwartung;14;30015;14;40271;270;WORD (Bit);;;;Bit 15 (High-Byte);
+Kompressor;K5;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);15;30016;15;40272;271;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck
+Kompressor;K5;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);16;30017;16;40273;272;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl
+Kompressor;K5;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);17;30018;17;40274;273;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET
+Kompressor;K6;Kompressor EIN;14;30015;14;40271;270;WORD (Bit);;;;Bit 0 (Low-Byte);
+Kompressor;K6;Kompressor EIN + Fernbetrieb EIN;14;30015;14;40271;270;WORD (Bit);;;;Bit 1 (Low-Byte);
+Kompressor;K6;Motor läuft;14;30015;14;40271;270;WORD (Bit);;;;Bit 2 (Low-Byte);
+Kompressor;K6;Lastlauf;14;30015;14;40271;270;WORD (Bit);;;;Bit 3 (Low-Byte);
+Kompressor;K6;Leerlauf;14;30015;14;40271;270;WORD (Bit);;;;Bit 4 (Low-Byte);
+Kompressor;K6;Sammelstörung;14;30015;14;40271;270;WORD (Bit);;;;Bit 5 (Low-Byte);
+Kompressor;K6;Sammelwarnung;14;30015;14;40271;270;WORD (Bit);;;;Bit 6 (Low-Byte);
+Kompressor;K6;Sammelwartung;14;30015;14;40271;270;WORD (Bit);;;;Bit 7 (Low-Byte);
+Kompressor;K6;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);18;30019;18;40275;274;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck
+Kompressor;K6;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);19;30020;19;40276;275;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl
+Kompressor;K6;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);20;30021;20;40277;276;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET
+Kompressor;K7;Kompressor EIN;21;30022;21;40278;277;WORD (Bit);;;;Bit 8 (High-Byte);
+Kompressor;K7;Kompressor EIN + Fernbetrieb EIN;21;30022;21;40278;277;WORD (Bit);;;;Bit 9 (High-Byte);
+Kompressor;K7;Motor läuft;21;30022;21;40278;277;WORD (Bit);;;;Bit 10 (High-Byte);
+Kompressor;K7;Lastlauf;21;30022;21;40278;277;WORD (Bit);;;;Bit 11 (High-Byte);
+Kompressor;K7;Leerlauf;21;30022;21;40278;277;WORD (Bit);;;;Bit 12 (High-Byte);
+Kompressor;K7;Sammelstörung;21;30022;21;40278;277;WORD (Bit);;;;Bit 13 (High-Byte);
+Kompressor;K7;Sammelwarnung;21;30022;21;40278;277;WORD (Bit);;;;Bit 14 (High-Byte);
+Kompressor;K7;Sammelwartung;21;30022;21;40278;277;WORD (Bit);;;;Bit 15 (High-Byte);
+Kompressor;K7;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);22;30023;22;40279;278;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck
+Kompressor;K7;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);23;30024;23;40280;279;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl
+Kompressor;K7;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);24;30025;24;40281;280;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET
+Kompressor;K8;Kompressor EIN;21;30022;21;40278;277;WORD (Bit);;;;Bit 0 (Low-Byte);
+Kompressor;K8;Kompressor EIN + Fernbetrieb EIN;21;30022;21;40278;277;WORD (Bit);;;;Bit 1 (Low-Byte);
+Kompressor;K8;Motor läuft;21;30022;21;40278;277;WORD (Bit);;;;Bit 2 (Low-Byte);
+Kompressor;K8;Lastlauf;21;30022;21;40278;277;WORD (Bit);;;;Bit 3 (Low-Byte);
+Kompressor;K8;Leerlauf;21;30022;21;40278;277;WORD (Bit);;;;Bit 4 (Low-Byte);
+Kompressor;K8;Sammelstörung;21;30022;21;40278;277;WORD (Bit);;;;Bit 5 (Low-Byte);
+Kompressor;K8;Sammelwarnung;21;30022;21;40278;277;WORD (Bit);;;;Bit 6 (Low-Byte);
+Kompressor;K8;Sammelwartung;21;30022;21;40278;277;WORD (Bit);;;;Bit 7 (Low-Byte);
+Kompressor;K8;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);25;30026;25;40282;281;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck
+Kompressor;K8;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);26;30027;26;40283;282;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl
+Kompressor;K8;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);27;30028;27;40284;283;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET
+Kompressor;K9;Kompressor EIN;64;30065;64;40321;320;WORD (Bit);;;;Bit 8 (High-Byte);nur Modbus TCP
+Kompressor;K9;Kompressor EIN + Fernbetrieb EIN;64;30065;64;40321;320;WORD (Bit);;;;Bit 9 (High-Byte);nur Modbus TCP
+Kompressor;K9;Motor läuft;64;30065;64;40321;320;WORD (Bit);;;;Bit 10 (High-Byte);nur Modbus TCP
+Kompressor;K9;Lastlauf;64;30065;64;40321;320;WORD (Bit);;;;Bit 11 (High-Byte);nur Modbus TCP
+Kompressor;K9;Leerlauf;64;30065;64;40321;320;WORD (Bit);;;;Bit 12 (High-Byte);nur Modbus TCP
+Kompressor;K9;Sammelstörung;64;30065;64;40321;320;WORD (Bit);;;;Bit 13 (High-Byte);nur Modbus TCP
+Kompressor;K9;Sammelwarnung;64;30065;64;40321;320;WORD (Bit);;;;Bit 14 (High-Byte);nur Modbus TCP
+Kompressor;K9;Sammelwartung;64;30065;64;40321;320;WORD (Bit);;;;Bit 15 (High-Byte);nur Modbus TCP
+Kompressor;K9;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);65;30066;65;40322;321;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck · nur Modbus TCP
+Kompressor;K9;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);66;30067;66;40323;322;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl · nur Modbus TCP
+Kompressor;K9;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);67;30068;67;40324;323;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET · nur Modbus TCP
+Kompressor;K10;Kompressor EIN;64;30065;64;40321;320;WORD (Bit);;;;Bit 0 (Low-Byte);nur Modbus TCP
+Kompressor;K10;Kompressor EIN + Fernbetrieb EIN;64;30065;64;40321;320;WORD (Bit);;;;Bit 1 (Low-Byte);nur Modbus TCP
+Kompressor;K10;Motor läuft;64;30065;64;40321;320;WORD (Bit);;;;Bit 2 (Low-Byte);nur Modbus TCP
+Kompressor;K10;Lastlauf;64;30065;64;40321;320;WORD (Bit);;;;Bit 3 (Low-Byte);nur Modbus TCP
+Kompressor;K10;Leerlauf;64;30065;64;40321;320;WORD (Bit);;;;Bit 4 (Low-Byte);nur Modbus TCP
+Kompressor;K10;Sammelstörung;64;30065;64;40321;320;WORD (Bit);;;;Bit 5 (Low-Byte);nur Modbus TCP
+Kompressor;K10;Sammelwarnung;64;30065;64;40321;320;WORD (Bit);;;;Bit 6 (Low-Byte);nur Modbus TCP
+Kompressor;K10;Sammelwartung;64;30065;64;40321;320;WORD (Bit);;;;Bit 7 (Low-Byte);nur Modbus TCP
+Kompressor;K10;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);68;30069;68;40325;324;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck · nur Modbus TCP
+Kompressor;K10;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);69;30070;69;40326;325;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl · nur Modbus TCP
+Kompressor;K10;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);70;30071;70;40327;326;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET · nur Modbus TCP
+Kompressor;K11;Kompressor EIN;71;30072;71;40328;327;WORD (Bit);;;;Bit 8 (High-Byte);nur Modbus TCP
+Kompressor;K11;Kompressor EIN + Fernbetrieb EIN;71;30072;71;40328;327;WORD (Bit);;;;Bit 9 (High-Byte);nur Modbus TCP
+Kompressor;K11;Motor läuft;71;30072;71;40328;327;WORD (Bit);;;;Bit 10 (High-Byte);nur Modbus TCP
+Kompressor;K11;Lastlauf;71;30072;71;40328;327;WORD (Bit);;;;Bit 11 (High-Byte);nur Modbus TCP
+Kompressor;K11;Leerlauf;71;30072;71;40328;327;WORD (Bit);;;;Bit 12 (High-Byte);nur Modbus TCP
+Kompressor;K11;Sammelstörung;71;30072;71;40328;327;WORD (Bit);;;;Bit 13 (High-Byte);nur Modbus TCP
+Kompressor;K11;Sammelwarnung;71;30072;71;40328;327;WORD (Bit);;;;Bit 14 (High-Byte);nur Modbus TCP
+Kompressor;K11;Sammelwartung;71;30072;71;40328;327;WORD (Bit);;;;Bit 15 (High-Byte);nur Modbus TCP
+Kompressor;K11;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);72;30073;72;40329;328;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck · nur Modbus TCP
+Kompressor;K11;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);73;30074;73;40330;329;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl · nur Modbus TCP
+Kompressor;K11;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);74;30075;74;40331;330;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET · nur Modbus TCP
+Kompressor;K12;Kompressor EIN;71;30072;71;40328;327;WORD (Bit);;;;Bit 0 (Low-Byte);nur Modbus TCP
+Kompressor;K12;Kompressor EIN + Fernbetrieb EIN;71;30072;71;40328;327;WORD (Bit);;;;Bit 1 (Low-Byte);nur Modbus TCP
+Kompressor;K12;Motor läuft;71;30072;71;40328;327;WORD (Bit);;;;Bit 2 (Low-Byte);nur Modbus TCP
+Kompressor;K12;Lastlauf;71;30072;71;40328;327;WORD (Bit);;;;Bit 3 (Low-Byte);nur Modbus TCP
+Kompressor;K12;Leerlauf;71;30072;71;40328;327;WORD (Bit);;;;Bit 4 (Low-Byte);nur Modbus TCP
+Kompressor;K12;Sammelstörung;71;30072;71;40328;327;WORD (Bit);;;;Bit 5 (Low-Byte);nur Modbus TCP
+Kompressor;K12;Sammelwarnung;71;30072;71;40328;327;WORD (Bit);;;;Bit 6 (Low-Byte);nur Modbus TCP
+Kompressor;K12;Sammelwartung;71;30072;71;40328;327;WORD (Bit);;;;Bit 7 (Low-Byte);nur Modbus TCP
+Kompressor;K12;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);75;30076;75;40332;331;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck · nur Modbus TCP
+Kompressor;K12;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);76;30077;76;40333;332;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl · nur Modbus TCP
+Kompressor;K12;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);77;30078;77;40334;333;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET · nur Modbus TCP
+Kompressor;K13;Kompressor EIN;78;30079;78;40335;334;WORD (Bit);;;;Bit 8 (High-Byte);nur Modbus TCP
+Kompressor;K13;Kompressor EIN + Fernbetrieb EIN;78;30079;78;40335;334;WORD (Bit);;;;Bit 9 (High-Byte);nur Modbus TCP
+Kompressor;K13;Motor läuft;78;30079;78;40335;334;WORD (Bit);;;;Bit 10 (High-Byte);nur Modbus TCP
+Kompressor;K13;Lastlauf;78;30079;78;40335;334;WORD (Bit);;;;Bit 11 (High-Byte);nur Modbus TCP
+Kompressor;K13;Leerlauf;78;30079;78;40335;334;WORD (Bit);;;;Bit 12 (High-Byte);nur Modbus TCP
+Kompressor;K13;Sammelstörung;78;30079;78;40335;334;WORD (Bit);;;;Bit 13 (High-Byte);nur Modbus TCP
+Kompressor;K13;Sammelwarnung;78;30079;78;40335;334;WORD (Bit);;;;Bit 14 (High-Byte);nur Modbus TCP
+Kompressor;K13;Sammelwartung;78;30079;78;40335;334;WORD (Bit);;;;Bit 15 (High-Byte);nur Modbus TCP
+Kompressor;K13;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);79;30080;79;40336;335;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck · nur Modbus TCP
+Kompressor;K13;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);80;30081;80;40337;336;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl · nur Modbus TCP
+Kompressor;K13;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);81;30082;81;40338;337;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET · nur Modbus TCP
+Kompressor;K14;Kompressor EIN;78;30079;78;40335;334;WORD (Bit);;;;Bit 0 (Low-Byte);nur Modbus TCP
+Kompressor;K14;Kompressor EIN + Fernbetrieb EIN;78;30079;78;40335;334;WORD (Bit);;;;Bit 1 (Low-Byte);nur Modbus TCP
+Kompressor;K14;Motor läuft;78;30079;78;40335;334;WORD (Bit);;;;Bit 2 (Low-Byte);nur Modbus TCP
+Kompressor;K14;Lastlauf;78;30079;78;40335;334;WORD (Bit);;;;Bit 3 (Low-Byte);nur Modbus TCP
+Kompressor;K14;Leerlauf;78;30079;78;40335;334;WORD (Bit);;;;Bit 4 (Low-Byte);nur Modbus TCP
+Kompressor;K14;Sammelstörung;78;30079;78;40335;334;WORD (Bit);;;;Bit 5 (Low-Byte);nur Modbus TCP
+Kompressor;K14;Sammelwarnung;78;30079;78;40335;334;WORD (Bit);;;;Bit 6 (Low-Byte);nur Modbus TCP
+Kompressor;K14;Sammelwartung;78;30079;78;40335;334;WORD (Bit);;;;Bit 7 (Low-Byte);nur Modbus TCP
+Kompressor;K14;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);82;30083;82;40339;338;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck · nur Modbus TCP
+Kompressor;K14;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);83;30084;83;40340;339;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl · nur Modbus TCP
+Kompressor;K14;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);84;30085;84;40341;340;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET · nur Modbus TCP
+Kompressor;K15;Kompressor EIN;85;30086;85;40342;341;WORD (Bit);;;;Bit 8 (High-Byte);nur Modbus TCP
+Kompressor;K15;Kompressor EIN + Fernbetrieb EIN;85;30086;85;40342;341;WORD (Bit);;;;Bit 9 (High-Byte);nur Modbus TCP
+Kompressor;K15;Motor läuft;85;30086;85;40342;341;WORD (Bit);;;;Bit 10 (High-Byte);nur Modbus TCP
+Kompressor;K15;Lastlauf;85;30086;85;40342;341;WORD (Bit);;;;Bit 11 (High-Byte);nur Modbus TCP
+Kompressor;K15;Leerlauf;85;30086;85;40342;341;WORD (Bit);;;;Bit 12 (High-Byte);nur Modbus TCP
+Kompressor;K15;Sammelstörung;85;30086;85;40342;341;WORD (Bit);;;;Bit 13 (High-Byte);nur Modbus TCP
+Kompressor;K15;Sammelwarnung;85;30086;85;40342;341;WORD (Bit);;;;Bit 14 (High-Byte);nur Modbus TCP
+Kompressor;K15;Sammelwartung;85;30086;85;40342;341;WORD (Bit);;;;Bit 15 (High-Byte);nur Modbus TCP
+Kompressor;K15;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);86;30087;86;40343;342;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck · nur Modbus TCP
+Kompressor;K15;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);87;30088;87;40344;343;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl · nur Modbus TCP
+Kompressor;K15;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);88;30089;88;40345;344;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET · nur Modbus TCP
+Kompressor;K16;Kompressor EIN;85;30086;85;40342;341;WORD (Bit);;;;Bit 0 (Low-Byte);nur Modbus TCP
+Kompressor;K16;Kompressor EIN + Fernbetrieb EIN;85;30086;85;40342;341;WORD (Bit);;;;Bit 1 (Low-Byte);nur Modbus TCP
+Kompressor;K16;Motor läuft;85;30086;85;40342;341;WORD (Bit);;;;Bit 2 (Low-Byte);nur Modbus TCP
+Kompressor;K16;Lastlauf;85;30086;85;40342;341;WORD (Bit);;;;Bit 3 (Low-Byte);nur Modbus TCP
+Kompressor;K16;Leerlauf;85;30086;85;40342;341;WORD (Bit);;;;Bit 4 (Low-Byte);nur Modbus TCP
+Kompressor;K16;Sammelstörung;85;30086;85;40342;341;WORD (Bit);;;;Bit 5 (Low-Byte);nur Modbus TCP
+Kompressor;K16;Sammelwarnung;85;30086;85;40342;341;WORD (Bit);;;;Bit 6 (Low-Byte);nur Modbus TCP
+Kompressor;K16;Sammelwartung;85;30086;85;40342;341;WORD (Bit);;;;Bit 7 (Low-Byte);nur Modbus TCP
+Kompressor;K16;Analogwert 1 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);89;30090;89;40346;345;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Netzdruck · nur Modbus TCP
+Kompressor;K16;Analogwert 2 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);90;30091;90;40347;346;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: Drehzahl · nur Modbus TCP
+Kompressor;K16;Analogwert 3 – am SAM wählbar: Netzdruck (mbar) · Drehzahl (rpm) · VET (0,1 °C) · Leistung (0,1 kW) · Liefermenge (0,1 m³/min);91;30092;91;40348;347;INT16;je Auswahl;0,001 / 1 / 0,1 / 0,1 / 0,1;bar / rpm / °C / kW / m³/min;;Werksvorbelegung: VET · nur Modbus TCP
+Trockner;D1;Sammelstörung;42;30043;42;40299;298;WORD (Bit);;;;Bit 8 (High-Byte);
+Trockner;D1;betriebsbereit;42;30043;42;40299;298;WORD (Bit);;;;Bit 9 (High-Byte);
+Trockner;D1;Sammelwarnung;42;30043;42;40299;298;WORD (Bit);;;;Bit 10 (High-Byte);
+Trockner;D1;Taupunkt hoch;42;30043;42;40299;298;WORD (Bit);;;;Bit 11 (High-Byte);
+Trockner;D1;Kältekompressor läuft;42;30043;42;40299;298;WORD (Bit);;;;Bit 12 (High-Byte);
+Trockner;D1;Eco-Drain 1;42;30043;42;40299;298;WORD (Bit);;;;Bit 13 (High-Byte);
+Trockner;D1;Druckhaltesystem Sammelstörung;42;30043;42;40299;298;WORD (Bit);;;;Bit 14 (High-Byte);
+Trockner;D1;Druckhaltesystem ZU;42;30043;42;40299;298;WORD (Bit);;;;Bit 15 (High-Byte);
+Trockner;D2;Sammelstörung;42;30043;42;40299;298;WORD (Bit);;;;Bit 0 (Low-Byte);
+Trockner;D2;betriebsbereit;42;30043;42;40299;298;WORD (Bit);;;;Bit 1 (Low-Byte);
+Trockner;D2;Sammelwarnung;42;30043;42;40299;298;WORD (Bit);;;;Bit 2 (Low-Byte);
+Trockner;D2;Taupunkt hoch;42;30043;42;40299;298;WORD (Bit);;;;Bit 3 (Low-Byte);
+Trockner;D2;Kältekompressor läuft;42;30043;42;40299;298;WORD (Bit);;;;Bit 4 (Low-Byte);
+Trockner;D2;Eco-Drain 1;42;30043;42;40299;298;WORD (Bit);;;;Bit 5 (Low-Byte);
+Trockner;D2;Druckhaltesystem Sammelstörung;42;30043;42;40299;298;WORD (Bit);;;;Bit 6 (Low-Byte);
+Trockner;D2;Druckhaltesystem ZU;42;30043;42;40299;298;WORD (Bit);;;;Bit 7 (Low-Byte);
+Trockner;D3;Sammelstörung;43;30044;43;40300;299;WORD (Bit);;;;Bit 8 (High-Byte);
+Trockner;D3;betriebsbereit;43;30044;43;40300;299;WORD (Bit);;;;Bit 9 (High-Byte);
+Trockner;D3;Sammelwarnung;43;30044;43;40300;299;WORD (Bit);;;;Bit 10 (High-Byte);
+Trockner;D3;Taupunkt hoch;43;30044;43;40300;299;WORD (Bit);;;;Bit 11 (High-Byte);
+Trockner;D3;Kältekompressor läuft;43;30044;43;40300;299;WORD (Bit);;;;Bit 12 (High-Byte);
+Trockner;D3;Eco-Drain 1;43;30044;43;40300;299;WORD (Bit);;;;Bit 13 (High-Byte);
+Trockner;D3;Druckhaltesystem Sammelstörung;43;30044;43;40300;299;WORD (Bit);;;;Bit 14 (High-Byte);
+Trockner;D3;Druckhaltesystem ZU;43;30044;43;40300;299;WORD (Bit);;;;Bit 15 (High-Byte);
+Trockner;D4;Sammelstörung;43;30044;43;40300;299;WORD (Bit);;;;Bit 0 (Low-Byte);
+Trockner;D4;betriebsbereit;43;30044;43;40300;299;WORD (Bit);;;;Bit 1 (Low-Byte);
+Trockner;D4;Sammelwarnung;43;30044;43;40300;299;WORD (Bit);;;;Bit 2 (Low-Byte);
+Trockner;D4;Taupunkt hoch;43;30044;43;40300;299;WORD (Bit);;;;Bit 3 (Low-Byte);
+Trockner;D4;Kältekompressor läuft;43;30044;43;40300;299;WORD (Bit);;;;Bit 4 (Low-Byte);
+Trockner;D4;Eco-Drain 1;43;30044;43;40300;299;WORD (Bit);;;;Bit 5 (Low-Byte);
+Trockner;D4;Druckhaltesystem Sammelstörung;43;30044;43;40300;299;WORD (Bit);;;;Bit 6 (Low-Byte);
+Trockner;D4;Druckhaltesystem ZU;43;30044;43;40300;299;WORD (Bit);;;;Bit 7 (Low-Byte);
+Trockner;D5;Sammelstörung;44;30045;44;40301;300;WORD (Bit);;;;Bit 8 (High-Byte);
+Trockner;D5;betriebsbereit;44;30045;44;40301;300;WORD (Bit);;;;Bit 9 (High-Byte);
+Trockner;D5;Sammelwarnung;44;30045;44;40301;300;WORD (Bit);;;;Bit 10 (High-Byte);
+Trockner;D5;Taupunkt hoch;44;30045;44;40301;300;WORD (Bit);;;;Bit 11 (High-Byte);
+Trockner;D5;Kältekompressor läuft;44;30045;44;40301;300;WORD (Bit);;;;Bit 12 (High-Byte);
+Trockner;D5;Eco-Drain 1;44;30045;44;40301;300;WORD (Bit);;;;Bit 13 (High-Byte);
+Trockner;D5;Druckhaltesystem Sammelstörung;44;30045;44;40301;300;WORD (Bit);;;;Bit 14 (High-Byte);
+Trockner;D5;Druckhaltesystem ZU;44;30045;44;40301;300;WORD (Bit);;;;Bit 15 (High-Byte);
+Trockner;D6;Sammelstörung;44;30045;44;40301;300;WORD (Bit);;;;Bit 0 (Low-Byte);
+Trockner;D6;betriebsbereit;44;30045;44;40301;300;WORD (Bit);;;;Bit 1 (Low-Byte);
+Trockner;D6;Sammelwarnung;44;30045;44;40301;300;WORD (Bit);;;;Bit 2 (Low-Byte);
+Trockner;D6;Taupunkt hoch;44;30045;44;40301;300;WORD (Bit);;;;Bit 3 (Low-Byte);
+Trockner;D6;Kältekompressor läuft;44;30045;44;40301;300;WORD (Bit);;;;Bit 4 (Low-Byte);
+Trockner;D6;Eco-Drain 1;44;30045;44;40301;300;WORD (Bit);;;;Bit 5 (Low-Byte);
+Trockner;D6;Druckhaltesystem Sammelstörung;44;30045;44;40301;300;WORD (Bit);;;;Bit 6 (Low-Byte);
+Trockner;D6;Druckhaltesystem ZU;44;30045;44;40301;300;WORD (Bit);;;;Bit 7 (Low-Byte);
+Trockner;D7;Sammelstörung;45;30046;45;40302;301;WORD (Bit);;;;Bit 8 (High-Byte);
+Trockner;D7;betriebsbereit;45;30046;45;40302;301;WORD (Bit);;;;Bit 9 (High-Byte);
+Trockner;D7;Sammelwarnung;45;30046;45;40302;301;WORD (Bit);;;;Bit 10 (High-Byte);
+Trockner;D7;Taupunkt hoch;45;30046;45;40302;301;WORD (Bit);;;;Bit 11 (High-Byte);
+Trockner;D7;Kältekompressor läuft;45;30046;45;40302;301;WORD (Bit);;;;Bit 12 (High-Byte);
+Trockner;D7;Eco-Drain 1;45;30046;45;40302;301;WORD (Bit);;;;Bit 13 (High-Byte);
+Trockner;D7;Druckhaltesystem Sammelstörung;45;30046;45;40302;301;WORD (Bit);;;;Bit 14 (High-Byte);
+Trockner;D7;Druckhaltesystem ZU;45;30046;45;40302;301;WORD (Bit);;;;Bit 15 (High-Byte);
+Trockner;D8;Sammelstörung;45;30046;45;40302;301;WORD (Bit);;;;Bit 0 (Low-Byte);
+Trockner;D8;betriebsbereit;45;30046;45;40302;301;WORD (Bit);;;;Bit 1 (Low-Byte);
+Trockner;D8;Sammelwarnung;45;30046;45;40302;301;WORD (Bit);;;;Bit 2 (Low-Byte);
+Trockner;D8;Taupunkt hoch;45;30046;45;40302;301;WORD (Bit);;;;Bit 3 (Low-Byte);
+Trockner;D8;Kältekompressor läuft;45;30046;45;40302;301;WORD (Bit);;;;Bit 4 (Low-Byte);
+Trockner;D8;Eco-Drain 1;45;30046;45;40302;301;WORD (Bit);;;;Bit 5 (Low-Byte);
+Trockner;D8;Druckhaltesystem Sammelstörung;45;30046;45;40302;301;WORD (Bit);;;;Bit 6 (Low-Byte);
+Trockner;D8;Druckhaltesystem ZU;45;30046;45;40302;301;WORD (Bit);;;;Bit 7 (Low-Byte);
+Trockner;D9;Sammelstörung;97;30098;97;40354;353;WORD (Bit);;;;Bit 8 (High-Byte);nur Modbus TCP
+Trockner;D9;betriebsbereit;97;30098;97;40354;353;WORD (Bit);;;;Bit 9 (High-Byte);nur Modbus TCP
+Trockner;D9;Sammelwarnung;97;30098;97;40354;353;WORD (Bit);;;;Bit 10 (High-Byte);nur Modbus TCP
+Trockner;D9;Taupunkt hoch;97;30098;97;40354;353;WORD (Bit);;;;Bit 11 (High-Byte);nur Modbus TCP
+Trockner;D9;Kältekompressor läuft;97;30098;97;40354;353;WORD (Bit);;;;Bit 12 (High-Byte);nur Modbus TCP
+Trockner;D9;Eco-Drain 1;97;30098;97;40354;353;WORD (Bit);;;;Bit 13 (High-Byte);nur Modbus TCP
+Trockner;D9;Druckhaltesystem Sammelstörung;97;30098;97;40354;353;WORD (Bit);;;;Bit 14 (High-Byte);nur Modbus TCP
+Trockner;D9;Druckhaltesystem ZU;97;30098;97;40354;353;WORD (Bit);;;;Bit 15 (High-Byte);nur Modbus TCP
+Trockner;D10;Sammelstörung;97;30098;97;40354;353;WORD (Bit);;;;Bit 0 (Low-Byte);nur Modbus TCP
+Trockner;D10;betriebsbereit;97;30098;97;40354;353;WORD (Bit);;;;Bit 1 (Low-Byte);nur Modbus TCP
+Trockner;D10;Sammelwarnung;97;30098;97;40354;353;WORD (Bit);;;;Bit 2 (Low-Byte);nur Modbus TCP
+Trockner;D10;Taupunkt hoch;97;30098;97;40354;353;WORD (Bit);;;;Bit 3 (Low-Byte);nur Modbus TCP
+Trockner;D10;Kältekompressor läuft;97;30098;97;40354;353;WORD (Bit);;;;Bit 4 (Low-Byte);nur Modbus TCP
+Trockner;D10;Eco-Drain 1;97;30098;97;40354;353;WORD (Bit);;;;Bit 5 (Low-Byte);nur Modbus TCP
+Trockner;D10;Druckhaltesystem Sammelstörung;97;30098;97;40354;353;WORD (Bit);;;;Bit 6 (Low-Byte);nur Modbus TCP
+Trockner;D10;Druckhaltesystem ZU;97;30098;97;40354;353;WORD (Bit);;;;Bit 7 (Low-Byte);nur Modbus TCP
+Trockner;D11;Sammelstörung;98;30099;98;40355;354;WORD (Bit);;;;Bit 8 (High-Byte);nur Modbus TCP
+Trockner;D11;betriebsbereit;98;30099;98;40355;354;WORD (Bit);;;;Bit 9 (High-Byte);nur Modbus TCP
+Trockner;D11;Sammelwarnung;98;30099;98;40355;354;WORD (Bit);;;;Bit 10 (High-Byte);nur Modbus TCP
+Trockner;D11;Taupunkt hoch;98;30099;98;40355;354;WORD (Bit);;;;Bit 11 (High-Byte);nur Modbus TCP
+Trockner;D11;Kältekompressor läuft;98;30099;98;40355;354;WORD (Bit);;;;Bit 12 (High-Byte);nur Modbus TCP
+Trockner;D11;Eco-Drain 1;98;30099;98;40355;354;WORD (Bit);;;;Bit 13 (High-Byte);nur Modbus TCP
+Trockner;D11;Druckhaltesystem Sammelstörung;98;30099;98;40355;354;WORD (Bit);;;;Bit 14 (High-Byte);nur Modbus TCP
+Trockner;D11;Druckhaltesystem ZU;98;30099;98;40355;354;WORD (Bit);;;;Bit 15 (High-Byte);nur Modbus TCP
+Trockner;D12;Sammelstörung;98;30099;98;40355;354;WORD (Bit);;;;Bit 0 (Low-Byte);nur Modbus TCP
+Trockner;D12;betriebsbereit;98;30099;98;40355;354;WORD (Bit);;;;Bit 1 (Low-Byte);nur Modbus TCP
+Trockner;D12;Sammelwarnung;98;30099;98;40355;354;WORD (Bit);;;;Bit 2 (Low-Byte);nur Modbus TCP
+Trockner;D12;Taupunkt hoch;98;30099;98;40355;354;WORD (Bit);;;;Bit 3 (Low-Byte);nur Modbus TCP
+Trockner;D12;Kältekompressor läuft;98;30099;98;40355;354;WORD (Bit);;;;Bit 4 (Low-Byte);nur Modbus TCP
+Trockner;D12;Eco-Drain 1;98;30099;98;40355;354;WORD (Bit);;;;Bit 5 (Low-Byte);nur Modbus TCP
+Trockner;D12;Druckhaltesystem Sammelstörung;98;30099;98;40355;354;WORD (Bit);;;;Bit 6 (Low-Byte);nur Modbus TCP
+Trockner;D12;Druckhaltesystem ZU;98;30099;98;40355;354;WORD (Bit);;;;Bit 7 (Low-Byte);nur Modbus TCP
+Trockner;D13;Sammelstörung;99;30100;99;40356;355;WORD (Bit);;;;Bit 8 (High-Byte);nur Modbus TCP
+Trockner;D13;betriebsbereit;99;30100;99;40356;355;WORD (Bit);;;;Bit 9 (High-Byte);nur Modbus TCP
+Trockner;D13;Sammelwarnung;99;30100;99;40356;355;WORD (Bit);;;;Bit 10 (High-Byte);nur Modbus TCP
+Trockner;D13;Taupunkt hoch;99;30100;99;40356;355;WORD (Bit);;;;Bit 11 (High-Byte);nur Modbus TCP
+Trockner;D13;Kältekompressor läuft;99;30100;99;40356;355;WORD (Bit);;;;Bit 12 (High-Byte);nur Modbus TCP
+Trockner;D13;Eco-Drain 1;99;30100;99;40356;355;WORD (Bit);;;;Bit 13 (High-Byte);nur Modbus TCP
+Trockner;D13;Druckhaltesystem Sammelstörung;99;30100;99;40356;355;WORD (Bit);;;;Bit 14 (High-Byte);nur Modbus TCP
+Trockner;D13;Druckhaltesystem ZU;99;30100;99;40356;355;WORD (Bit);;;;Bit 15 (High-Byte);nur Modbus TCP
+Trockner;D14;Sammelstörung;99;30100;99;40356;355;WORD (Bit);;;;Bit 0 (Low-Byte);nur Modbus TCP
+Trockner;D14;betriebsbereit;99;30100;99;40356;355;WORD (Bit);;;;Bit 1 (Low-Byte);nur Modbus TCP
+Trockner;D14;Sammelwarnung;99;30100;99;40356;355;WORD (Bit);;;;Bit 2 (Low-Byte);nur Modbus TCP
+Trockner;D14;Taupunkt hoch;99;30100;99;40356;355;WORD (Bit);;;;Bit 3 (Low-Byte);nur Modbus TCP
+Trockner;D14;Kältekompressor läuft;99;30100;99;40356;355;WORD (Bit);;;;Bit 4 (Low-Byte);nur Modbus TCP
+Trockner;D14;Eco-Drain 1;99;30100;99;40356;355;WORD (Bit);;;;Bit 5 (Low-Byte);nur Modbus TCP
+Trockner;D14;Druckhaltesystem Sammelstörung;99;30100;99;40356;355;WORD (Bit);;;;Bit 6 (Low-Byte);nur Modbus TCP
+Trockner;D14;Druckhaltesystem ZU;99;30100;99;40356;355;WORD (Bit);;;;Bit 7 (Low-Byte);nur Modbus TCP
+Trockner;D15;Sammelstörung;100;30101;100;40357;356;WORD (Bit);;;;Bit 8 (High-Byte);nur Modbus TCP
+Trockner;D15;betriebsbereit;100;30101;100;40357;356;WORD (Bit);;;;Bit 9 (High-Byte);nur Modbus TCP
+Trockner;D15;Sammelwarnung;100;30101;100;40357;356;WORD (Bit);;;;Bit 10 (High-Byte);nur Modbus TCP
+Trockner;D15;Taupunkt hoch;100;30101;100;40357;356;WORD (Bit);;;;Bit 11 (High-Byte);nur Modbus TCP
+Trockner;D15;Kältekompressor läuft;100;30101;100;40357;356;WORD (Bit);;;;Bit 12 (High-Byte);nur Modbus TCP
+Trockner;D15;Eco-Drain 1;100;30101;100;40357;356;WORD (Bit);;;;Bit 13 (High-Byte);nur Modbus TCP
+Trockner;D15;Druckhaltesystem Sammelstörung;100;30101;100;40357;356;WORD (Bit);;;;Bit 14 (High-Byte);nur Modbus TCP
+Trockner;D15;Druckhaltesystem ZU;100;30101;100;40357;356;WORD (Bit);;;;Bit 15 (High-Byte);nur Modbus TCP
+Trockner;D16;Sammelstörung;100;30101;100;40357;356;WORD (Bit);;;;Bit 0 (Low-Byte);nur Modbus TCP
+Trockner;D16;betriebsbereit;100;30101;100;40357;356;WORD (Bit);;;;Bit 1 (Low-Byte);nur Modbus TCP
+Trockner;D16;Sammelwarnung;100;30101;100;40357;356;WORD (Bit);;;;Bit 2 (Low-Byte);nur Modbus TCP
+Trockner;D16;Taupunkt hoch;100;30101;100;40357;356;WORD (Bit);;;;Bit 3 (Low-Byte);nur Modbus TCP
+Trockner;D16;Kältekompressor läuft;100;30101;100;40357;356;WORD (Bit);;;;Bit 4 (Low-Byte);nur Modbus TCP
+Trockner;D16;Eco-Drain 1;100;30101;100;40357;356;WORD (Bit);;;;Bit 5 (Low-Byte);nur Modbus TCP
+Trockner;D16;Druckhaltesystem Sammelstörung;100;30101;100;40357;356;WORD (Bit);;;;Bit 6 (Low-Byte);nur Modbus TCP
+Trockner;D16;Druckhaltesystem ZU;100;30101;100;40357;356;WORD (Bit);;;;Bit 7 (Low-Byte);nur Modbus TCP

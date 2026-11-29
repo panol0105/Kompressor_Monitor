@@ -1,0 +1,15 @@
+{
+    "id": "{B84EF40E-B3A0-4C6D-AFC2-8A104365982F}",
+    "name": "KompressorMonitor",
+    "type": 3,
+    "vendor": "KAESER",
+    "aliases": [
+        "Kompressor-Monitor",
+        "Druckluftstation Dashboard"
+    ],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "KMON",
+    "url": ""
+}
