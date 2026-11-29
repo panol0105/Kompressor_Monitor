@@ -405,14 +405,6 @@
                 },
                 {
                     "type": "NumberSpinner",
-                    "name": "PricePerKWh",
-                    "caption": "Strompreis",
-                    "suffix": "€/kWh",
-                    "digits": 4,
-                    "minimum": 0
-                },
-                {
-                    "type": "NumberSpinner",
                     "name": "ShiftStart",
                     "caption": "Beginn Frühschicht (Stunde, 3 × 8 h)",
                     "minimum": 0,

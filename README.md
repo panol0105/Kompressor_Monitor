@@ -93,13 +93,13 @@ Meldungsspalte. Im Hochformat stapeln sich die Bereiche.
 | Bereich | Inhalt |
 |---|---|
 | Station live | Netzdruck (Ø/min/max Schicht), Liefermenge, Leistung, spez. Leistung, Zustände, Trockner |
-| Aktuelle Schicht / Monat | kWh, **kWh/m³**, Kosten, Leerlaufenergie, Lastanteil, Ø Liefermenge, Monatsprognose |
+| Aktuelle Schicht / Monat | kWh, **kWh/m³**, Ø Leistung, Leerlaufenergie, Lastanteil, Ø Liefermenge, Monatsprognose |
 | Grundlast / Leckage | Ø Liefermenge bei Produktionsstillstand (mit Produktionssignal), sonst kleinstes 15-min-Mittel der letzten 24 h |
 | Kompressoren live | kW, % Nennleistung, Zeitanteile der Schicht als Balken, Starts, VET, Drehzahl, Warnung/Wartung |
 | Meldungen | aktive Störungen/Warnungen/Hinweise mit Dauer, letzte Ereignisse |
-| Strom einzeln | je Kompressor Schicht + Monat: kWh, Last-/Leerlaufstunden, Lastanteil, Leer-E, Starts, kWh/m³, Anteil, € |
+| Strom einzeln | je Kompressor Schicht + Monat: kWh, Last-/Leerlaufstunden, Lastanteil, Leer-E, Starts, kWh/m³, Anteil |
 | 7 Tage je Schicht | Station kWh und kWh/m³ je Früh/Spät/Nacht |
-| Monatsübersicht | kWh, m³, kWh/m³, Leer-E, €, Datenqualität |
+| Monatsübersicht | kWh, m³, kWh/m³, Leer-E, Datenqualität |
 
 ### Details per Klick (Karten mit ⤢)
 
@@ -138,8 +138,8 @@ Variablen für Benachrichtigungen: „Störung aktiv“ (~Alert), „Anzahl Stö
 ## 5. Symcon-Variablen (für Archiv und Grafiken)
 
 Meldungen: Störung aktiv, Anzahl Störungen, Anzahl Warnungen, Aktive Meldungen (Text).
-Station: Energie/Liefermenge/spez. Energie/Kosten/Ø-Druck Schicht, Energie/Liefermenge/spez.
-Energie/Kosten/Leerlaufanteil/Prognose Monat, Grundlast.
+Station: Energie/Liefermenge/spez. Energie/Ø-Druck Schicht, Energie/Liefermenge/spez.
+Energie/Leerlaufanteil/Prognose Monat, Grundlast.
 Je Kompressor: Zustand (Profil KMON.State), Leistung, Energie Schicht, Energie Monat,
 Lastanteil Schicht, Leerlaufenergie Monat, Motorstarts Schicht.
 

@@ -119,7 +119,6 @@ class KompressorMonitor extends IPSModule
 
         // Einstellungen
         $this->RegisterPropertyString('Title', 'Druckluftstation');
-        $this->RegisterPropertyFloat('PricePerKWh', 0.20);
         $this->RegisterPropertyInteger('ShiftStart', 6);
         $this->RegisterPropertyInteger('Interval', 10);
         $this->RegisterPropertyInteger('HtmlRefresh', 60);
@@ -188,13 +187,18 @@ class KompressorMonitor extends IPSModule
         $this->RegisterVariableFloat('EnergyShift', 'Station: Energie Schicht', 'KMON.kWh', 10);
         $this->RegisterVariableFloat('VolumeShift', 'Station: Liefermenge Schicht', 'KMON.m3', 11);
         $this->RegisterVariableFloat('SpecificShift', 'Station: spez. Energie Schicht', 'KMON.kWhm3', 12);
-        $this->RegisterVariableFloat('CostShift', 'Station: Kosten Schicht', 'KMON.EUR', 13);
         $this->RegisterVariableFloat('PressureAvgShift', 'Station: Netzdruck Ø Schicht', 'KMON.bar', 14);
 
         $this->RegisterVariableFloat('EnergyMonth', 'Station: Energie Monat', 'KMON.kWh', 20);
         $this->RegisterVariableFloat('VolumeMonth', 'Station: Liefermenge Monat', 'KMON.m3', 21);
         $this->RegisterVariableFloat('SpecificMonth', 'Station: spez. Energie Monat', 'KMON.kWhm3', 22);
-        $this->RegisterVariableFloat('CostMonth', 'Station: Kosten Monat', 'KMON.EUR', 23);
+
+        // Kostenvariablen früherer Versionen entfernen
+        foreach (['CostShift', 'CostMonth'] as $ident) {
+            if (@IPS_GetObjectIDByIdent($ident, $this->InstanceID) !== false) {
+                $this->UnregisterVariable($ident);
+            }
+        }
         $this->RegisterVariableFloat('IdleShareMonth', 'Station: Leerlaufenergie Monat', 'KMON.Pct', 24);
         $this->RegisterVariableFloat('ForecastMonth', 'Station: Prognose Monat', 'KMON.kWh', 25);
         $this->RegisterVariableFloat('BaseLoad', 'Station: Grundlast / Leckage', 'KMON.m3min', 26);
@@ -404,7 +408,6 @@ class KompressorMonitor extends IPSModule
             'KMON.m3' => [' m³', 0],
             'KMON.m3min' => [' m³/min', 2],
             'KMON.kWhm3' => [' kWh/m³', 3],
-            'KMON.EUR' => [' €', 2],
             'KMON.Pct' => [' %', 1],
             'KMON.bar' => [' bar', 2],
             'KMON.Index' => ['', 3]
@@ -677,7 +680,7 @@ class KompressorMonitor extends IPSModule
         $now = $this->Now();
         $comps = $this->Compressors();
         $maxGap = max(30, $this->ReadPropertyInteger('MaxGap'));
-        $price = $this->ReadPropertyFloat('PricePerKWh');
+        $price = 0.0; // Kosten werden nicht ausgewertet
 
         // ---------- Station lesen ----------
 
@@ -1458,13 +1461,11 @@ class KompressorMonitor extends IPSModule
         $this->SetValue('EnergyShift', round($sS['kwh'], 3));
         $this->SetValue('VolumeShift', round($sS['m3'], 2));
         $this->SetValue('SpecificShift', round($sS['spec'] ?? 0.0, 4));
-        $this->SetValue('CostShift', round($sS['cost'], 2));
         $this->SetValue('PressureAvgShift', round($sS['pAvg'] ?? 0.0, 3));
 
         $this->SetValue('EnergyMonth', round($mS['kwh'], 2));
         $this->SetValue('VolumeMonth', round($mS['m3'], 1));
         $this->SetValue('SpecificMonth', round($mS['spec'] ?? 0.0, 4));
-        $this->SetValue('CostMonth', round($mS['cost'], 2));
         $this->SetValue('IdleShareMonth', round($mS['idlePct'] ?? 0.0, 2));
         $this->SetValue('ForecastMonth', round($forecast ?? 0.0, 1));
         $this->SetValue('BaseLoad', round($baseLoad ?? 0.0, 3));
@@ -1662,7 +1663,7 @@ class KompressorMonitor extends IPSModule
             'kwh' => $kwh,
             'm3' => $m3,
             'spec' => $m3 > 0.5 ? $kwh / $m3 : null,
-            'cost' => $kwh * $price,
+            'kWAvg' => ($st['t'] ?? 0) > 0 ? $kwh / ((float)$st['t'] / 3600.0) : null,
             'pAvg' => ($st['pT'] ?? 0) > 0 ? (float)$st['pSum'] / (float)$st['pT'] : null,
             'pMin' => isset($st['pMin']) ? (float)$st['pMin'] : null,
             'pMax' => isset($st['pMax']) ? (float)$st['pMax'] : null,
@@ -2453,7 +2454,7 @@ CSS;
             . '<div class="kc-tiles">'
             . self::Tile('Energie Station', self::O($sS['kwh'], 1), 'kWh', $d['energySrc'], 'key')
             . self::Tile('Spez. Energie', self::O($sS['spec'], 3), 'kWh/m³', 'Liefermenge ' . self::O($sS['m3'], 0, 'm³'), 'key', self::SpecColor($sS['spec']))
-            . self::Tile('Kosten', self::O($sS['cost'], 2), '€', self::N($price, 4) . ' €/kWh')
+            . self::Tile('Ø Leistung', self::O($sS['kWAvg'], 1), 'kW', 'Energie ÷ Zeit')
             . self::Tile('Leerlaufenergie', self::O($sS['idlePct'], 1), '%', self::O($sS['idleKwh'], 1, 'kWh') . ' ohne Druckluft', '', self::IdleColor($sS['idlePct']))
             . self::Tile('Lastanteil', self::O($sS['loadPct'], 0), '%', 'Last ÷ (Last + Leerlauf)')
             . self::Tile('Ø Liefermenge', self::O($sS['flowAvg'], 2), 'm³/min', 'Netzdruck Ø ' . self::O($sS['pAvg'], 2, 'bar'))
@@ -2469,10 +2470,10 @@ CSS;
             . '<div class="kc-h">' . self::E(self::MonthLabel((int)$month['start']))
                 . ' <span>Prognose ' . self::O($d['forecast'], 0, 'kWh') . '</span></div>'
             . '<div class="kc-tiles">'
-            . self::Tile('Energie Station', self::O($mS['kwh'], 0), 'kWh', 'Prognose ' . self::O($d['forecast'] !== null ? $d['forecast'] * $price : null, 0, '€'), 'key')
+            . self::Tile('Energie Station', self::O($mS['kwh'], 0), 'kWh', 'Prognose ' . self::O($d['forecast'], 0, 'kWh'), 'key')
             . self::Tile('Spez. Energie', self::O($mS['spec'], 3), 'kWh/m³', 'Liefermenge ' . self::O($mS['m3'], 0, 'm³'), 'key', self::SpecColor($mS['spec']))
-            . self::Tile('Kosten', self::O($mS['cost'], 0), '€', 'bisher im Monat')
-            . self::Tile('Leerlaufenergie', self::O($mS['idlePct'], 1), '%', self::O($mS['idleKwh'], 0, 'kWh') . ' · ' . self::O($mS['idleKwh'] * $price, 0, '€'), '', self::IdleColor($mS['idlePct']))
+            . self::Tile('Ø Leistung', self::O($mS['kWAvg'], 1), 'kW', 'Energie ÷ Zeit')
+            . self::Tile('Leerlaufenergie', self::O($mS['idlePct'], 1), '%', self::O($mS['idleKwh'], 0, 'kWh') . ' ohne Druckluft', '', self::IdleColor($mS['idlePct']))
             . self::Tile('Lastanteil', self::O($mS['loadPct'], 0), '%', 'Last ÷ (Last + Leerlauf)')
             . self::Tile(
                 $d['baseLoadSrc'] === 'Stillstand' ? 'Leckage bei Stillstand' : 'Grundlast (min. 15 min, 24 h)',
@@ -2567,12 +2568,12 @@ CSS;
             . '<div class="kc-h">Kompressoren · Strom einzeln <span>Leer-E = Energie im Leerlauf · spez. = kWh/m³</span></div>'
             . '<div class="kc-tablewrap"><table class="kc-table" style="--rh:' . number_format($rowC, 1, '.', '') . ';--fs:' . $fsC . '">'
             . '<colgroup><col>'
-                . self::Cols([54, 46, 46, 44, 50, 50, 52, 62, 52, 50, 54])
+                . self::Cols([56, 48, 48, 46, 52, 52, 56, 66, 56, 56])
             . '</colgroup>'
             . '<thead><tr class="grp"><th class="l" rowspan="2" style="text-align:left">Kompressor</th>'
-            . '<th class="g" colspan="7">Aktuelle Schicht</th><th class="g" colspan="4">' . self::E(self::MonthLabel((int)$month['start'])) . '</th></tr>'
+            . '<th class="g" colspan="7">Aktuelle Schicht</th><th class="g" colspan="3">' . self::E(self::MonthLabel((int)$month['start'])) . '</th></tr>'
             . '<tr><th class="g">kWh</th><th>Last h</th><th>Leer h</th><th>Last</th><th>Leer-E</th><th>Starts</th><th>spez.</th>'
-            . '<th class="g">kWh</th><th>Anteil</th><th>Leer-E</th><th>€</th></tr></thead><tbody>';
+            . '<th class="g">kWh</th><th>Anteil</th><th>Leer-E</th></tr></thead><tbody>';
 
         $tot = ['s' => 0.0, 'm' => 0.0, 'hl' => 0.0, 'hi' => 0.0, 'st' => 0, 'ie' => 0.0, 'mie' => 0.0, 'mS' => 0.0, 'm3' => 0.0, 'kwhF' => 0.0];
 
@@ -2609,7 +2610,6 @@ CSS;
                 . '<td class="g em' . $na . '">' . self::O($l['hasEnergy'] ? $cm['kwh'] : null, 0) . '</td>'
                 . '<td>' . self::O($share, 0, '%') . '</td>'
                 . '<td style="color:' . self::IdleColor($cm['idlePct']) . '">' . self::O($cm['idlePct'], 0, '%') . '</td>'
-                . '<td>' . self::O($l['hasEnergy'] ? $cm['kwh'] * $price : null, 0) . '</td>'
                 . '</tr>';
         }
 
@@ -2628,7 +2628,6 @@ CSS;
             . '<td class="g">' . self::N($tot['m'], 0) . '</td>'
             . '<td>' . ($tot['m'] > 0 ? '100 %' : '–') . '</td>'
             . '<td>' . self::O($idleM, 0, '%') . '</td>'
-            . '<td>' . self::N($tot['m'] * $price, 0) . '</td>'
             . '</tr></tbody></table></div></section>';
 
         // --- Letzte Tage je Schicht (Station) ---
@@ -2652,20 +2651,20 @@ CSS;
         $html .= '<section class="kc-card kc-tablecard">'
             . '<div class="kc-h">Letzte ' . $days . ' Tage je Schicht <span>Station · spez. = kWh/m³ · Nacht = Datum Schichtbeginn</span></div>'
             . '<div class="kc-tablewrap"><table class="kc-table" style="--rh:' . number_format($rowD, 1, '.', '') . ';--fs:' . $fsD . '">'
-            . '<colgroup><col>' . self::Cols([52, 50, 52, 50, 52, 50, 58, 62, 50, 50]) . '</colgroup>'
+            . '<colgroup><col>' . self::Cols([54, 54, 54, 54, 54, 54, 62, 66, 56]) . '</colgroup>'
             . '<thead><tr class="grp"><th class="l" rowspan="2" style="text-align:left">Tag</th>';
 
         foreach ($names as $nm) {
             $html .= '<th class="g" colspan="2">' . $nm . ' · ' . $times[$nm] . '</th>';
         }
 
-        $html .= '<th class="g" colspan="4">Tag gesamt</th></tr><tr>';
+        $html .= '<th class="g" colspan="3">Tag gesamt</th></tr><tr>';
 
         foreach ($names as $nm) {
             $html .= '<th class="g">kWh</th><th>spez.</th>';
         }
 
-        $html .= '<th class="g">kWh</th><th>m³</th><th>spez.</th><th>€</th></tr></thead><tbody>';
+        $html .= '<th class="g">kWh</th><th>m³</th><th>spez.</th></tr></thead><tbody>';
 
         $sumByName = ['Früh' => [0.0, 0.0, 0], 'Spät' => [0.0, 0.0, 0], 'Nacht' => [0.0, 0.0, 0]];
         $sumAll = [0.0, 0.0, 0];
@@ -2713,10 +2712,9 @@ CSS;
 
                 $html .= '<td class="g em">' . self::N($dayE, 0) . '</td>'
                     . '<td>' . self::N($dayV, 0) . '</td>'
-                    . '<td class="em" style="color:' . self::SpecColor($specD) . '">' . self::O($specD, 3) . '</td>'
-                    . '<td>' . self::N($dayE * $price, 0) . '</td>';
+                    . '<td class="em" style="color:' . self::SpecColor($specD) . '">' . self::O($specD, 3) . '</td>';
             } else {
-                $html .= '<td class="g na">–</td><td class="na">–</td><td class="na">–</td><td class="na">–</td>';
+                $html .= '<td class="g na">–</td><td class="na">–</td><td class="na">–</td>';
             }
 
             $html .= '</tr>';
@@ -2734,8 +2732,7 @@ CSS;
         $html .= $sumAll[2]
             ? '<td class="g">' . self::N($sumAll[0], 0) . '</td><td>' . self::N($sumAll[1], 0) . '</td>'
                 . '<td>' . self::O($sumAll[1] > 0.5 ? $sumAll[0] / $sumAll[1] : null, 3) . '</td>'
-                . '<td>' . self::N($sumAll[0] * $price, 0) . '</td>'
-            : '<td class="g na">–</td><td class="na">–</td><td class="na">–</td><td class="na">–</td>';
+            : '<td class="g na">–</td><td class="na">–</td><td class="na">–</td>';
 
         $html .= '</tr></tbody></table></div></section>';
 
@@ -2752,8 +2749,8 @@ CSS;
                 . self::Dot('good', 'OK') . ' OK &nbsp;' . self::Dot('warn', 'Prüfen') . ' Prüfen &nbsp;'
                 . self::Dot('blue', 'laufend') . ' laufend</span></div>'
             . '<div class="kc-tablewrap"><table class="kc-table" style="--rh:' . number_format($rowM, 1, '.', '') . ';--fs:12.5">'
-            . '<colgroup><col>' . self::Cols([60, 66, 60, 50, 54, 22]) . '</colgroup>'
-            . '<thead><tr><th class="l">Monat</th><th>kWh</th><th>m³</th><th>kWh/m³</th><th>Leer-E</th><th>€</th><th></th></tr></thead><tbody>';
+            . '<colgroup><col>' . self::Cols([66, 72, 66, 56, 24]) . '</colgroup>'
+            . '<thead><tr><th class="l">Monat</th><th>kWh</th><th>m³</th><th>kWh/m³</th><th>Leer-E</th><th></th></tr></thead><tbody>';
 
         foreach ($rows as $m) {
 
@@ -2766,7 +2763,6 @@ CSS;
                 . '<td>' . self::N($ms['m3'], 0) . '</td>'
                 . '<td class="em" style="color:' . self::SpecColor($ms['spec']) . '">' . self::O($ms['spec'], 3) . '</td>'
                 . '<td style="color:' . self::IdleColor($ms['idlePct']) . '">' . self::O($ms['idlePct'], 0, '%') . '</td>'
-                . '<td>' . self::N($ms['cost'], 0) . '</td>'
                 . '<td class="c">'
                     . ($isCur ? self::Dot('blue', 'laufend') : (!empty($m['complete']) ? self::Dot('good', 'OK') : self::Dot('warn', 'Prüfen')))
                 . '</td></tr>';
@@ -4012,7 +4008,7 @@ CSS;
                     . self::O($cur['specE'] ?? $cur['spec'] ?? null, 4) . '</div></div>'
                 . '<div><div class="kc-label">kWh/m³ EnB normalisiert</div><div class="kc-num">' . self::O($cur['specN'] ?? null, 4) . '</div></div>'
                 . '<div><div class="kc-label">Einsparung Monat</div><div class="kc-num">' . self::O($cur['sav'] ?? null, 0)
-                    . (($cur['sav'] ?? null) !== null ? '<small>kWh · ' . self::N($cur['sav'] * $price, 0) . ' €</small>' : '') . '</div></div>'
+                    . (($cur['sav'] ?? null) !== null ? '<small>kWh</small>' : '') . '</div></div>'
                 . '<div><div class="kc-label">Σ seit EnB (CUSUM)</div><div class="kc-num">' . self::O($lastCum, 0)
                     . ($lastCum !== null ? '<small>kWh</small>' : '') . '</div></div>'
                 . '<div><div class="kc-label">Gültige / bewertete Tage</div><div class="kc-num">' . ($cur ? $cur['nValid'] . ' / ' . $cur['nEval'] : '–')
@@ -4147,9 +4143,9 @@ CSS;
             . '<div class="kc-h">Monate <span>Index über bewertete Tage · ' . self::Dot('good', 'Berichtszeitraum') . ' bewertet '
                 . self::Dot('blue', 'EnB') . ' EnB</span></div>'
             . '<div class="kc-tablewrap"><table class="kc-table" style="--rh:' . $rhM . ';--fs:12.5">'
-            . '<colgroup><col>' . self::Cols([72, 78, 68, 60, 86, 56, 60, 22]) . '</colgroup>'
+            . '<colgroup><col>' . self::Cols([78, 84, 72, 64, 92, 64, 24]) . '</colgroup>'
             . '<thead><tr><th class="l">Monat</th><th>E kWh</th><th>V m³</th><th>kWh/m³</th><th>Index</th><th>Einsp. kWh</th>'
-            . '<th>€</th><th>Tage</th><th></th></tr></thead><tbody>';
+            . '<th>Tage</th><th></th></tr></thead><tbody>';
 
         foreach ($mRows as $m) {
 
@@ -4164,13 +4160,12 @@ CSS;
                 . '<td class="em" style="color:' . self::SpecColor($m['spec']) . '">' . self::O($m['spec'], 4) . '</td>'
                 . '<td class="em" style="color:' . $ic . '">' . self::O($m['idx'], 3) . '</td>'
                 . '<td>' . self::O($rep ? $m['sav'] : null, 0) . '</td>'
-                . '<td>' . self::O($rep && $m['sav'] !== null ? $m['sav'] * $price : null, 0) . '</td>'
                 . '<td>' . $m['nEval'] . '/' . $m['n'] . '</td>'
                 . '<td class="c">' . ($rep ? self::Dot('good', 'Berichtszeitraum') : self::Dot('blue', 'EnB / vor EnB')) . '</td></tr>';
         }
 
         if (!$mRows) {
-            $html .= '<tr><td class="l" colspan="9">Noch keine Daten.</td></tr>';
+            $html .= '<tr><td class="l" colspan="8">Noch keine Daten.</td></tr>';
         }
 
         $html .= '</tbody></table></div></section>';
@@ -4301,7 +4296,7 @@ CSS;
             . '<polyline points="' . implode(' ', $pts) . '" fill="none" stroke="' . $color . '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>'
             . '</svg>';
 
-        return $head . self::N($last, 0) . ' kWh · ' . self::N($last * $price, 0) . ' €</span></div>'
+        return $head . self::N($last, 0) . ' kWh</span></div>'
             . '<div class="kc-chart">' . $svg . '</div>'
             . '<div class="kc-chartnote"><span>' . date('d.m.y', strtotime($series[0][0])) . '</span><span>steigend = Einsparung, fallend = Mehrverbrauch</span><span>'
                 . date('d.m.y', strtotime(end($series)[0])) . '</span></div>'
@@ -5227,7 +5222,6 @@ CSS;
         $h .= '<div class="kc-cols2"><div><div class="kc-psec">Kennzahlen</div><table class="kc-ptable"><thead><tr><th class="l"></th><th>Schicht</th><th>'
             . self::E(self::MonthLabel((int)$month['start'])) . '</th></tr></thead><tbody>'
             . $row('Energie', [self::O($cs['kwh'], 1, 'kWh'), self::O($cm['kwh'], 0, 'kWh')])
-            . $row('Kosten', [self::O($cs['kwh'] * $price, 2, '€'), self::O($cm['kwh'] * $price, 0, '€')])
             . $row('Leerlaufenergie', [self::O($cs['kwhLeer'], 1, 'kWh') . ' · ' . self::O($cs['idlePct'], 0, '%'), self::O($cm['kwhLeer'], 0, 'kWh') . ' · ' . self::O($cm['idlePct'], 0, '%')])
             . $row('Last', [$hrs($cs, 3), $hrs($cm, 3)])
             . $row('Leerlauf', [$hrs($cs, 2), $hrs($cm, 2)])
@@ -5429,7 +5423,7 @@ CSS;
         foreach ($series as $i => [$d, $v]) {
             $day = $ev[$d] ?? null;
             $tip = date('d.m.Y', strtotime($d)) . "\nTag: " . self::O($day['sav'] ?? null, 0) . ' kWh (Index ' . self::O($day['idx'] ?? null, 3) . ')'
-                . "\nkumuliert: " . self::N($v, 0) . ' kWh · ' . self::N($v * $price, 0) . ' €';
+                . "\nkumuliert: " . self::N($v, 0) . ' kWh';
             $svg .= '<circle cx="' . $f($X($i)) . '" cy="' . $f($Y($v)) . '" r="5" fill="' . (($day['sav'] ?? 0) >= 0 ? '#16a34a' : '#dc2626') . '" stroke="#fff">'
                 . '<title>' . self::E($tip) . '</title></circle>';
         }
