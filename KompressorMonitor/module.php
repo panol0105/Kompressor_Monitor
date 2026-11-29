@@ -617,16 +617,20 @@ class KompressorMonitor extends IPSModule
 
         $text = null;
 
+        // 0x7FFF / 0x8000 = „kein Wert“ vom SAM (z. B. Drehzahl bei Kompressor ohne SFC):
+        // still verwerfen, keine Warnung
         foreach ([1, 0.1, 0.01, 0.001] as $f) {
             foreach ([32767, -32768, 2147483647, -2147483648] as $r) {
                 if (abs($v - $r * $f) <= 1e-6 * abs($r * $f)) {
-                    $text = $label . ': kein Messwert (0x' . ($r > 0 ? '7FFF' : '8000') . ')';
-                    break 2;
+                    if ($id) {
+                        $this->diag[$id]['state'] = 'kein Wert (0x' . ($r > 0 ? '7FFF' : '8000') . ')';
+                    }
+                    return null;
                 }
             }
         }
 
-        if ($text === null && ($v < $min || $v > $max)) {
+        if ($v < $min || $v > $max) {
             $text = $label . ' = ' . self::N($v, abs($v) < 100 ? 2 : 0) . ' außerhalb ' . self::N($min) . '…' . self::N($max);
         }
 
@@ -693,6 +697,23 @@ class KompressorMonitor extends IPSModule
         $s['xvol'] = $this->ReadVar($this->ReadPropertyInteger('MeasVolumeVar'), 'Volumenzähler (Messung)');
         $s['xflow'] = $this->ReadVar($this->ReadPropertyInteger('MeasFlowVar'), 'Volumenstrom (Messung)');
         $s['specReset'] = $this->ReadVar($this->ReadPropertyInteger('StSpecResetVar'), 'spez. Leistung seit Reset');
+
+        // PA-Nummer muss eine Zahlenvariable sein – Bool = vermutlich „Prozessabbild OK (PA = 0)“ gewählt
+        $paID = $this->ReadPropertyInteger('StPANumberVar');
+
+        if ($s['pa'] !== null && IPS_VariableExists($paID) && IPS_GetVariable($paID)['VariableType'] === 0) {
+            $this->issues[] = 'Feld PA-Nummer: Bool-Variable gewählt (vermutlich „Prozessabbild OK“) – bitte „PA-Nummer (muss 0 sein)“ wählen';
+            $s['pa'] = null;
+        }
+
+        // Statusworte müssen Integer sein
+        foreach (['StStatusVar' => 'status', 'StCommVar' => 'comm'] as $prop => $k) {
+            $vid = $this->ReadPropertyInteger($prop);
+            if ($s[$k] !== null && IPS_VariableExists($vid) && IPS_GetVariable($vid)['VariableType'] !== 1) {
+                $this->issues[] = 'Feld ' . ($k === 'status' ? 'Stationsstatus' : 'Kommunikationsstörung') . ': keine Integer-Variable (Wort) gewählt';
+                $s[$k] = null;
+            }
+        }
 
         // Falsches Prozessabbild (PA ≠ 0): alle SAM-Werte verwerfen
         $paBad = $s['pa'] !== null && (int)round($s['pa']) !== 0;
