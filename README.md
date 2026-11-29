@@ -8,8 +8,10 @@ mehreren Kompressoren hinter einem **KAESER SIGMA AIR MANAGER 4.0** (Prozessabbi
 KompressorMonitor/                 ← Bibliothek (library.json)
 ├─ KompressorMonitor/              ← Modul (module.json, form.json, module.php)
 └─ Vorlage/
-   ├─ SAM4_Modbus_Vorlage.php      ← legt Modbus TCP in Symcon an und befüllt das Modul
-   └─ SAM4_Registerliste.csv       ← alle Register aus dem Prozessabbild (Excel, „;“)
+   ├─ SAM4_ModBusGeraet_Energie.json ← Vorlage „ModBus Gerät“: Leistung · Liefermenge · VET (empfohlen)
+   ├─ SAM4_ModBusGeraet_Werk.json    ← Vorlage „ModBus Gerät“: Netzdruck · Drehzahl · VET (SAM-Werkseinstellung)
+   ├─ SAM4_Monitor_verknuepfen.php   ← trägt die Variablen des ModBus Geräts im KompressorMonitor ein
+   └─ SAM4_Registerliste.csv         ← alle Register und Bits aus dem Prozessabbild (Excel, „;“)
 ```
 
 ## 1. Installation
@@ -24,25 +26,33 @@ KompressorMonitor/                 ← Bibliothek (library.json)
    das Dashboard das unter „Daten“.
 4. Variable **„Kompressoren – Übersicht“** (~HTMLBox) in die Kachel-Visu legen.
 
-## 2. Modbus-Vorlage
+## 2. Modbus-Vorlage (Instanz „ModBus Gerät“, Symcon ≥ 7.0)
 
 1. Am SAM 4.0 Modbus TCP aktivieren und das Prozessabbild **„Advanced“** wählen.
-2. Am SAM-Display je Kompressor die **drei Analogwerte** festlegen. Für das Energiemonitoring
-   empfohlen: **Leistungsaufnahme · Liefermenge · VET** (Werk: Netzdruck · Drehzahl · VET).
-   Der Netzdruck kommt ohnehin stationsweit über ID 46.
-3. `SAM4_Modbus_Vorlage.php` als Skript in Symcon anlegen, Konfiguration oben anpassen
-   (IP, Unit-ID, Anzahl Kompressoren/Trockner, Slot-Belegung **identisch zum SAM-Display**,
-   optional externe Energiezähler und die Instanz-ID des KompressorMonitors).
-4. Mit `$dryRun = true` ausführen → Registerliste prüfen. Dann `$dryRun = false`.
-5. Kontrolle nach ca. 10 s:
-   - PA-Nummer = 0 (sonst sendet der SAM das Abbild eines einzelnen Geräts).
-   - Netzdruck plausibel, Gesamtarbeit/-volumen wie am SAM-Display.
-     Riesige Zählerwerte → `SwapWords` im Gateway umschalten.
+2. Am SAM-Display je Kompressor die drei Analogwerte festlegen und die passende Vorlage wählen:
+   - `SAM4_ModBusGeraet_Energie.json` – **Leistungsaufnahme · Liefermenge · VET** (empfohlen)
+   - `SAM4_ModBusGeraet_Werk.json` – Netzdruck · Drehzahl · VET (Werkseinstellung SAM)
+   Abweichende Belegung einzelner Kompressoren: nach dem Import in der Adresstabelle Name,
+   Faktor und Profil der betroffenen Zeile anpassen (Faktoren siehe Registerliste).
+3. In Symcon anlegen: **Client Socket** (IP des SAM, Port 502) → **ModBus Gateway**
+   (Modus Modbus TCP, Geräte-ID = Unit-ID des SAM) → **ModBus Gerät**.
+4. Im ModBus Gerät unten **„Vorlage importieren“** → JSON wählen → übernehmen.
+5. In der Adresstabelle die vorhandenen Kompressoren/Trockner **aktiv** setzen (Vorgabe: K1–K4).
+   Je Kompressor: Statuswort (bei Paaren gemeinsam), drei Analogwerte und die virtuellen
+   Adressen `Zustand`, `Warnung`, `Wartung`.
+6. Kontrolle: `PA-Nummer` = 0 bzw. „Prozessabbild OK“ = true, Netzdruck plausibel,
+   Gesamtarbeit/-volumen wie am SAM-Display (sonst Byte-Reihenfolge der Instanz prüfen).
+7. `SAM4_Monitor_verknuepfen.php` als Skript anlegen, Instanz-IDs eintragen, ausführen →
+   der KompressorMonitor ist fertig konfiguriert.
 
-Die Vorlage legt an: Client Socket → ModBus Gateway (TCP) → ein ModBus Device je Wert.
-Statusworte werden als 16-Bit-Wort gelesen und im Modul dekodiert. Es wird **nur gelesen**;
-die Variablen erhalten keine Schaltaktion. Fernsteuerung (Tabelle 2, Überwachungszähler) ist
-bewusst nicht enthalten.
+Die Vorlage liest zwei Datenblöcke per Funktion 04 (ID 0–63 und 64–106, alle 5 s) statt
+einzelner Register. Ohne Kompressoren > K8 bzw. Trockner > D8 kann der zweite Block entfallen.
+Treten Lesefehler auf, im ModBus Gerät den Abfragetyp auf „Einzeladressen“ stellen.
+Es wird **nur gelesen** (Schreibfunktion 0). Fernsteuerung (Tabelle 2) ist nicht enthalten.
+
+Virtuelle Adressen (aus den Statusworten berechnet): Betriebsart Station, Fernbetrieb,
+Zeitsteuerung, Sammelstörung, Sammelwartung, Prozessabbild OK, je Kompressor Zustand
+(AUS / Bereit / Leerlauf / Last / Störung / Komm.-Störung), Warnung, Wartung fällig, je Trockner Zustand.
 
 ### Wichtige Adressen (FC04, Protokolladresse = ID)
 
@@ -75,7 +85,10 @@ Die Energie wird dem Zustand zugeordnet, in dem der Kompressor war (Last / Leerl
 So entsteht die **Leerlaufenergie**: Strom, für den keine Druckluft geliefert wurde.
 Stationsenergie wahlweise als Σ Kompressoren oder aus der SAM-Gesamtarbeit (ID 54).
 
-## 4. Kennzahlen im Dashboard
+## 4. Dashboard
+
+Das Layout nutzt die volle Breite der Kachel (Schriftgrößen skalieren mit der Höhe), rechts steht eine
+Meldungsspalte. Im Hochformat stapeln sich die Bereiche.
 
 | Bereich | Inhalt |
 |---|---|
@@ -83,18 +96,48 @@ Stationsenergie wahlweise als Σ Kompressoren oder aus der SAM-Gesamtarbeit (ID 
 | Aktuelle Schicht / Monat | kWh, **kWh/m³**, Kosten, Leerlaufenergie, Lastanteil, Ø Liefermenge, Monatsprognose |
 | Grundlast / Leckage | Ø Liefermenge bei Produktionsstillstand (mit Produktionssignal), sonst kleinstes 15-min-Mittel der letzten 24 h |
 | Kompressoren live | kW, % Nennleistung, Zeitanteile der Schicht als Balken, Starts, VET, Drehzahl, Warnung/Wartung |
+| Meldungen | aktive Störungen/Warnungen/Hinweise mit Dauer, letzte Ereignisse |
 | Strom einzeln | je Kompressor Schicht + Monat: kWh, Last-/Leerlaufstunden, Lastanteil, Leer-E, Starts, kWh/m³, Anteil, € |
 | 7 Tage je Schicht | Station kWh und kWh/m³ je Früh/Spät/Nacht |
 | Monatsübersicht | kWh, m³, kWh/m³, Leer-E, €, Datenqualität |
 
-Farben kWh/m³ (Richtwerte für ~7 bar): ≤ 0,110 grün · ≤ 0,140 gelb · darüber rot.
-Leerlaufenergie: ≤ 10 % grün · ≤ 20 % gelb · darüber rot.
+### Details per Klick (Karten mit ⤢)
 
-Datenqualität: Teilmessung, Messlücke, Zählerrücksprung, PA-Nummer ≠ 0, Kommunikationsstörung,
-**veraltete Messwerte** (Modbus steht), Abweichung Σ Kompressoren ↔ SAM-Leistung > 20 %.
+Popups funktionieren ohne JavaScript (Checkbox/Label), also in Kachel-Visu und WebFront.
+Hinweis: Wird das HTML neu geschrieben (Standard alle 60 s), schließt ein offenes Popup.
+
+| Klick auf | Popup |
+|---|---|
+| Station · live, Pill „Daten“ | alle SAM-Datenpunkte der Vorlage (ID 46–59), Stationsstatusbits, Kommunikationsbits K1–K16, Statusbits aller Kompressoren, Trockner-Bits, Diagnose aller Variablen (Wert, Alter, Status) |
+| Verlauf Station | 1 h / 8 h / 24 h: Leistung mit gestapelter Leistung je Kompressor, Liefermenge, Netzdruck, spez. Leistung, Kompressoren in Last, Min/Ø/Max; Maus über das Leistungsdiagramm = alle Werte |
+| Kompressor-Kachel | Statusbits, Messwerte, Leistung + Zustandsband 24 h, Kennzahlen Schicht/Monat (inkl. Stunden je Zustand, Lastspiele), Meldungen des Kompressors |
+| Meldungen, Pill „Störungen“ | aktive Meldungen und Protokoll (kommt/geht, Dauer, letzte 300 Einträge) |
+| EnPI-Bericht: Streudiagramm, CUSUM | große Diagramme mit Achsen und Tageswerten beim Überfahren |
+
+### Meldungen
+
+| Art | Quelle |
+|---|---|
+| Störung | Sammelstörung Station/Kompressor/Trockner, Kommunikationsstörung (ID 58 bzw. Leittechnik), Taupunkt hoch, **PA-Nummer ≠ 0**, Messwerte veraltet |
+| Warnung | Sammelwarnung, Wartung fällig, Handbetrieb, unplausible Werte, fehlende/ungültige Variablen |
+| Hinweis | Kompressor aus bzw. nicht im Fernbetrieb, Station AUS, Trockner nicht betriebsbereit, Statuswort nicht zugeordnet |
+
+Störungen „kommt/geht“ werden zusätzlich ins Symcon-Meldungsprotokoll geschrieben.
+Variablen für Benachrichtigungen: „Störung aktiv“ (~Alert), „Anzahl Störungen“, „Anzahl Warnungen“, „Aktive Meldungen“.
+
+### Datenprüfung
+
+- **PA-Nummer ≠ 0** (ID 47): Der SAM sendet das Prozessabbild eines einzelnen Kompressors/Trockners.
+  Alle SAM-Werte werden dann verworfen (keine Energie-/Volumenbilanz mit falschen Daten).
+  Abhilfe: Vorgabe PA-Nummer (Holding-Register 40010, ID 9) auf 0 – diese Vorgabe kommt von der
+  Leitwarte bzw. einem anderen Modbus-Master.
+- **0x7FFF / 0x8000** („kein Messwert“, z. B. 32.767 rpm oder 3.276,7 m³/min) und Werte außerhalb
+  plausibler Grenzen werden verworfen und als Warnung gemeldet.
+- Zählersprünge (z. B. nach Rückkehr gültiger Daten) werden verworfen und markiert.
 
 ## 5. Symcon-Variablen (für Archiv und Grafiken)
 
+Meldungen: Störung aktiv, Anzahl Störungen, Anzahl Warnungen, Aktive Meldungen (Text).
 Station: Energie/Liefermenge/spez. Energie/Kosten/Ø-Druck Schicht, Energie/Liefermenge/spez.
 Energie/Kosten/Leerlaufanteil/Prognose Monat, Grundlast.
 Je Kompressor: Zustand (Profil KMON.State), Leistung, Energie Schicht, Energie Monat,

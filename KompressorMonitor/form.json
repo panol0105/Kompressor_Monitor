@@ -170,6 +170,11 @@
                 },
                 {
                     "type": "SelectVariable",
+                    "name": "StSpecResetVar",
+                    "caption": "Spezifische Leistung seit Reset (kW/(m³/min)) · ID 57"
+                },
+                {
+                    "type": "SelectVariable",
                     "name": "StCommVar",
                     "caption": "Kommunikationsstörung Kompressoren (Wort) · ID 58"
                 },

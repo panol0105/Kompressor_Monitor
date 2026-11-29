@@ -1,0 +1,2777 @@
+{
+    "Addresses": [
+        {
+            "Active": true,
+            "Name": "Network pressure",
+            "Ident": "sam_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Netzdruck"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 46,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": true,
+            "Name": "Process image number (must be 0)",
+            "Ident": "sam_pa_nummer",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "PA-Nummer (muss 0 sein)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 47,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": true,
+            "Name": "Free air delivery station",
+            "Ident": "sam_liefermenge",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Liefervolumenstrom Station"
+                }
+            ],
+            "DataType": 6,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 48,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.m3min"
+        },
+        {
+            "Active": true,
+            "Name": "Electrical power station",
+            "Ident": "sam_leistung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Elektrische Leistung Station"
+                }
+            ],
+            "DataType": 6,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 50,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.kW"
+        },
+        {
+            "Active": true,
+            "Name": "Total delivered volume",
+            "Ident": "sam_liefervolumen",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Gesamtliefervolumen"
+                }
+            ],
+            "DataType": 3,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 52,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.m3"
+        },
+        {
+            "Active": true,
+            "Name": "Total electrical energy",
+            "Ident": "sam_gesamtarbeit",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Elektrische Gesamtarbeit"
+                }
+            ],
+            "DataType": 3,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 54,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.kWh"
+        },
+        {
+            "Active": true,
+            "Name": "Specific power",
+            "Ident": "sam_spez_leistung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Spezifische Leistung aktuell"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 56,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.spez"
+        },
+        {
+            "Active": true,
+            "Name": "Specific power since reset",
+            "Ident": "sam_spez_leistung_reset",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Spezifische Leistung seit Reset"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 57,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.spez"
+        },
+        {
+            "Active": true,
+            "Name": "Communication fault word C1-C16",
+            "Ident": "sam_komm_wort",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Kommunikationsstörung K1–K16 (Wort)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 58,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": true,
+            "Name": "Station status word",
+            "Ident": "sam_status_wort",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Stationsstatus (Wort)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 59,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": true,
+            "Name": "Status word C1/C2",
+            "Ident": "sam_status_k1_k2",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort K1 (High) / K2 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 0,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": true,
+            "Name": "C1 Local network pressure pNloc",
+            "Ident": "k1_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K1 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 1,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": true,
+            "Name": "C1 Motor speed (SFC)",
+            "Ident": "k1_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K1 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 2,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": true,
+            "Name": "C1 Discharge temperature",
+            "Ident": "k1_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K1 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 3,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": true,
+            "Name": "C2 Local network pressure pNloc",
+            "Ident": "k2_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K2 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 4,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": true,
+            "Name": "C2 Motor speed (SFC)",
+            "Ident": "k2_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K2 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 5,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": true,
+            "Name": "C2 Discharge temperature",
+            "Ident": "k2_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K2 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 6,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": true,
+            "Name": "Status word C3/C4",
+            "Ident": "sam_status_k3_k4",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort K3 (High) / K4 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 7,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": true,
+            "Name": "C3 Local network pressure pNloc",
+            "Ident": "k3_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K3 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 8,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": true,
+            "Name": "C3 Motor speed (SFC)",
+            "Ident": "k3_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K3 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 9,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": true,
+            "Name": "C3 Discharge temperature",
+            "Ident": "k3_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K3 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 10,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": true,
+            "Name": "C4 Local network pressure pNloc",
+            "Ident": "k4_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K4 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 11,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": true,
+            "Name": "C4 Motor speed (SFC)",
+            "Ident": "k4_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K4 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 12,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": true,
+            "Name": "C4 Discharge temperature",
+            "Ident": "k4_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K4 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 13,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "Status word C5/C6",
+            "Ident": "sam_status_k5_k6",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort K5 (High) / K6 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 14,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "C5 Local network pressure pNloc",
+            "Ident": "k5_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K5 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 15,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C5 Motor speed (SFC)",
+            "Ident": "k5_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K5 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 16,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C5 Discharge temperature",
+            "Ident": "k5_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K5 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 17,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "C6 Local network pressure pNloc",
+            "Ident": "k6_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K6 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 18,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C6 Motor speed (SFC)",
+            "Ident": "k6_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K6 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 19,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C6 Discharge temperature",
+            "Ident": "k6_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K6 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 20,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "Status word C7/C8",
+            "Ident": "sam_status_k7_k8",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort K7 (High) / K8 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 21,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "C7 Local network pressure pNloc",
+            "Ident": "k7_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K7 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 22,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C7 Motor speed (SFC)",
+            "Ident": "k7_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K7 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 23,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C7 Discharge temperature",
+            "Ident": "k7_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K7 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 24,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "C8 Local network pressure pNloc",
+            "Ident": "k8_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K8 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 25,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C8 Motor speed (SFC)",
+            "Ident": "k8_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K8 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 26,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C8 Discharge temperature",
+            "Ident": "k8_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K8 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 27,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "Status word C9/C10",
+            "Ident": "sam_status_k9_k10",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort K9 (High) / K10 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 64,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "C9 Local network pressure pNloc",
+            "Ident": "k9_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K9 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 65,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C9 Motor speed (SFC)",
+            "Ident": "k9_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K9 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 66,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C9 Discharge temperature",
+            "Ident": "k9_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K9 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 67,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "C10 Local network pressure pNloc",
+            "Ident": "k10_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K10 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 68,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C10 Motor speed (SFC)",
+            "Ident": "k10_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K10 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 69,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C10 Discharge temperature",
+            "Ident": "k10_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K10 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 70,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "Status word C11/C12",
+            "Ident": "sam_status_k11_k12",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort K11 (High) / K12 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 71,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "C11 Local network pressure pNloc",
+            "Ident": "k11_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K11 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 72,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C11 Motor speed (SFC)",
+            "Ident": "k11_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K11 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 73,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C11 Discharge temperature",
+            "Ident": "k11_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K11 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 74,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "C12 Local network pressure pNloc",
+            "Ident": "k12_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K12 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 75,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C12 Motor speed (SFC)",
+            "Ident": "k12_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K12 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 76,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C12 Discharge temperature",
+            "Ident": "k12_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K12 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 77,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "Status word C13/C14",
+            "Ident": "sam_status_k13_k14",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort K13 (High) / K14 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 78,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "C13 Local network pressure pNloc",
+            "Ident": "k13_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K13 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 79,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C13 Motor speed (SFC)",
+            "Ident": "k13_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K13 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 80,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C13 Discharge temperature",
+            "Ident": "k13_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K13 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 81,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "C14 Local network pressure pNloc",
+            "Ident": "k14_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K14 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 82,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C14 Motor speed (SFC)",
+            "Ident": "k14_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K14 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 83,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C14 Discharge temperature",
+            "Ident": "k14_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K14 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 84,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "Status word C15/C16",
+            "Ident": "sam_status_k15_k16",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort K15 (High) / K16 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 85,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "C15 Local network pressure pNloc",
+            "Ident": "k15_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K15 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 86,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C15 Motor speed (SFC)",
+            "Ident": "k15_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K15 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 87,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C15 Discharge temperature",
+            "Ident": "k15_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K15 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 88,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "C16 Local network pressure pNloc",
+            "Ident": "k16_netzdruck",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K16 Netz-Istdruck pNloc"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 89,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.001,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.bar"
+        },
+        {
+            "Active": false,
+            "Name": "C16 Motor speed (SFC)",
+            "Ident": "k16_drehzahl",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K16 Motordrehzahl (SFC)"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 90,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.rpm"
+        },
+        {
+            "Active": false,
+            "Name": "C16 Discharge temperature",
+            "Ident": "k16_vet",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K16 Verdichtungsendtemperatur"
+                }
+            ],
+            "DataType": 5,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 91,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0.1,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": "SAM4.degC"
+        },
+        {
+            "Active": false,
+            "Name": "Dryer status word D1/D2",
+            "Ident": "sam_status_d1_d2",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort Trockner 1 (High) / 2 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 42,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer status word D3/D4",
+            "Ident": "sam_status_d3_d4",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort Trockner 3 (High) / 4 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 43,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer status word D5/D6",
+            "Ident": "sam_status_d5_d6",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort Trockner 5 (High) / 6 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 44,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer status word D7/D8",
+            "Ident": "sam_status_d7_d8",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort Trockner 7 (High) / 8 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 45,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer status word D9/D10",
+            "Ident": "sam_status_d9_d10",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort Trockner 9 (High) / 10 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 97,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer status word D11/D12",
+            "Ident": "sam_status_d11_d12",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort Trockner 11 (High) / 12 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 98,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer status word D13/D14",
+            "Ident": "sam_status_d13_d14",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort Trockner 13 (High) / 14 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 99,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer status word D15/D16",
+            "Ident": "sam_status_d15_d16",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Statuswort Trockner 15 (High) / 16 (Low)"
+                }
+            ],
+            "DataType": 2,
+            "ReadFunctionCode": 4,
+            "ReadAddress": 100,
+            "WriteFunctionCode": 0,
+            "WriteAddress": 0,
+            "Factor": 0,
+            "Length": 0,
+            "ByteOrder": -1,
+            "Profile": ""
+        }
+    ],
+    "VirtualAddresses": [
+        {
+            "Active": true,
+            "Name": "Station mode",
+            "Ident": "station_betriebsart",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Betriebsart Station"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Betriebsart",
+            "ReadAction": "$w = $VALUES['sam_status_wort'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ($w & 2048) {\n    return 2;\n}\nif ($w & 1024) {\n    return 1;\n}\nreturn ($w & 512) ? 0 : 3;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "Remote operation",
+            "Ident": "station_fernbetrieb",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Fernbetrieb"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "",
+            "ReadAction": "$w = $VALUES['sam_status_wort'] ?? null;\nif ($w === null) {\n    return null;\n}\nreturn ($w & 8192) !== 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "Timer control",
+            "Ident": "station_zeitsteuerung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Zeitsteuerung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "",
+            "ReadAction": "$w = $VALUES['sam_status_wort'] ?? null;\nif ($w === null) {\n    return null;\n}\nreturn ($w & 4096) !== 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "Collective fault",
+            "Ident": "station_sammelstoerung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Sammelstörung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_wort'] ?? null;\nif ($w === null) {\n    return null;\n}\nreturn ($w & 32) !== 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "Collective maintenance",
+            "Ident": "station_sammelwartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Sammelwartung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_wort'] ?? null;\nif ($w === null) {\n    return null;\n}\nreturn ($w & 64) !== 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "Process image OK (PA = 0)",
+            "Ident": "station_pa_ok",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Prozessabbild OK (PA = 0)"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "",
+            "ReadAction": "$pa = $VALUES['sam_pa_nummer'] ?? null;\nreturn $pa === null ? null : (int)$pa === 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C1 state",
+            "Ident": "k1_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K1 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k1_k2'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 8) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C1 warning",
+            "Ident": "k1_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K1 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k1_k2'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 14) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C1 maintenance due",
+            "Ident": "k1_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K1 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k1_k2'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 15) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C2 state",
+            "Ident": "k2_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K2 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k1_k2'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 9) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C2 warning",
+            "Ident": "k2_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K2 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k1_k2'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 6) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C2 maintenance due",
+            "Ident": "k2_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K2 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k1_k2'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 7) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C3 state",
+            "Ident": "k3_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K3 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k3_k4'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 10) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C3 warning",
+            "Ident": "k3_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K3 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k3_k4'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 14) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C3 maintenance due",
+            "Ident": "k3_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K3 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k3_k4'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 15) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C4 state",
+            "Ident": "k4_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K4 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k3_k4'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 11) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C4 warning",
+            "Ident": "k4_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K4 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k3_k4'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 6) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": true,
+            "Name": "C4 maintenance due",
+            "Ident": "k4_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K4 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k3_k4'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 7) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C5 state",
+            "Ident": "k5_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K5 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k5_k6'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 12) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C5 warning",
+            "Ident": "k5_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K5 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k5_k6'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 14) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C5 maintenance due",
+            "Ident": "k5_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K5 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k5_k6'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 15) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C6 state",
+            "Ident": "k6_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K6 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k5_k6'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 13) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C6 warning",
+            "Ident": "k6_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K6 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k5_k6'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 6) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C6 maintenance due",
+            "Ident": "k6_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K6 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k5_k6'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 7) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C7 state",
+            "Ident": "k7_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K7 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k7_k8'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 14) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C7 warning",
+            "Ident": "k7_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K7 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k7_k8'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 14) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C7 maintenance due",
+            "Ident": "k7_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K7 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k7_k8'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 15) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C8 state",
+            "Ident": "k8_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K8 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k7_k8'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 15) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C8 warning",
+            "Ident": "k8_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K8 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k7_k8'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 6) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C8 maintenance due",
+            "Ident": "k8_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K8 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k7_k8'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 7) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C9 state",
+            "Ident": "k9_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K9 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k9_k10'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 0) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C9 warning",
+            "Ident": "k9_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K9 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k9_k10'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 14) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C9 maintenance due",
+            "Ident": "k9_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K9 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k9_k10'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 15) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C10 state",
+            "Ident": "k10_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K10 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k9_k10'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 1) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C10 warning",
+            "Ident": "k10_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K10 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k9_k10'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 6) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C10 maintenance due",
+            "Ident": "k10_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K10 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k9_k10'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 7) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C11 state",
+            "Ident": "k11_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K11 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k11_k12'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 2) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C11 warning",
+            "Ident": "k11_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K11 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k11_k12'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 14) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C11 maintenance due",
+            "Ident": "k11_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K11 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k11_k12'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 15) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C12 state",
+            "Ident": "k12_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K12 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k11_k12'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 3) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C12 warning",
+            "Ident": "k12_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K12 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k11_k12'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 6) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C12 maintenance due",
+            "Ident": "k12_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K12 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k11_k12'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 7) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C13 state",
+            "Ident": "k13_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K13 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k13_k14'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 4) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C13 warning",
+            "Ident": "k13_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K13 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k13_k14'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 14) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C13 maintenance due",
+            "Ident": "k13_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K13 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k13_k14'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 15) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C14 state",
+            "Ident": "k14_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K14 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k13_k14'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 5) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C14 warning",
+            "Ident": "k14_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K14 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k13_k14'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 6) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C14 maintenance due",
+            "Ident": "k14_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K14 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k13_k14'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 7) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C15 state",
+            "Ident": "k15_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K15 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k15_k16'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 6) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C15 warning",
+            "Ident": "k15_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K15 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k15_k16'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 14) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C15 maintenance due",
+            "Ident": "k15_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K15 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k15_k16'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 15) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C16 state",
+            "Ident": "k16_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K16 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Zustand",
+            "ReadAction": "$w = $VALUES['sam_status_k15_k16'] ?? null;\nif ($w === null) {\n    return null;\n}\nif ((((int)($VALUES['sam_komm_wort'] ?? 0)) >> 7) & 1) {\n    return 5;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 32) {\n    return 4;\n}\nif (!($b & 1)) {\n    return 0;\n}\nif ($b & 8) {\n    return 3;\n}\nreturn ($b & 20) ? 2 : 1;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C16 warning",
+            "Ident": "k16_warnung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K16 Warnung"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k15_k16'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 6) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "C16 maintenance due",
+            "Ident": "k16_wartung",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "K16 Wartung fällig"
+                }
+            ],
+            "VariableType": 0,
+            "Profile": "~Alert",
+            "ReadAction": "$w = $VALUES['sam_status_k15_k16'] ?? null;\nreturn $w === null ? null : ((((int)$w >> 7) & 1) === 1);",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 1 state",
+            "Ident": "d1_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 1 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d1_d2'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 2 state",
+            "Ident": "d2_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 2 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d1_d2'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 3 state",
+            "Ident": "d3_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 3 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d3_d4'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 4 state",
+            "Ident": "d4_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 4 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d3_d4'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 5 state",
+            "Ident": "d5_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 5 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d5_d6'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 6 state",
+            "Ident": "d6_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 6 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d5_d6'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 7 state",
+            "Ident": "d7_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 7 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d7_d8'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 8 state",
+            "Ident": "d8_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 8 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d7_d8'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 9 state",
+            "Ident": "d9_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 9 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d9_d10'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 10 state",
+            "Ident": "d10_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 10 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d9_d10'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 11 state",
+            "Ident": "d11_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 11 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d11_d12'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 12 state",
+            "Ident": "d12_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 12 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d11_d12'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 13 state",
+            "Ident": "d13_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 13 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d13_d14'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 14 state",
+            "Ident": "d14_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 14 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d13_d14'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 15 state",
+            "Ident": "d15_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 15 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d15_d16'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 8) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        },
+        {
+            "Active": false,
+            "Name": "Dryer 16 state",
+            "Ident": "d16_zustand",
+            "Translation": [
+                {
+                    "Language": "de",
+                    "Name": "Trockner 16 Zustand"
+                }
+            ],
+            "VariableType": 1,
+            "Profile": "SAM4.Trockner",
+            "ReadAction": "$w = $VALUES['sam_status_d15_d16'] ?? null;\nif ($w === null) {\n    return null;\n}\n$b = ((int)$w >> 0) & 0xFF;\nif ($b & 1) {\n    return 5;\n}\nif ($b & 8) {\n    return 4;\n}\nif ($b & 4) {\n    return 3;\n}\nif ($b & 16) {\n    return 2;\n}\nreturn ($b & 2) ? 1 : 0;",
+            "WriteAction": ""
+        }
+    ],
+    "Profiles": {
+        "SAM4.bar": {
+            "Type": 2,
+            "Prefix": "",
+            "Suffix": " bar",
+            "MinValue": 0,
+            "MaxValue": 0,
+            "StepSize": 0,
+            "Digits": 2,
+            "Icon": "",
+            "Associations": []
+        },
+        "SAM4.m3min": {
+            "Type": 2,
+            "Prefix": "",
+            "Suffix": " m³/min",
+            "MinValue": 0,
+            "MaxValue": 0,
+            "StepSize": 0,
+            "Digits": 2,
+            "Icon": "",
+            "Associations": []
+        },
+        "SAM4.kW": {
+            "Type": 2,
+            "Prefix": "",
+            "Suffix": " kW",
+            "MinValue": 0,
+            "MaxValue": 0,
+            "StepSize": 0,
+            "Digits": 1,
+            "Icon": "",
+            "Associations": []
+        },
+        "SAM4.kWh": {
+            "Type": 1,
+            "Prefix": "",
+            "Suffix": " kWh",
+            "MinValue": 0,
+            "MaxValue": 0,
+            "StepSize": 0,
+            "Digits": 0,
+            "Icon": "",
+            "Associations": []
+        },
+        "SAM4.m3": {
+            "Type": 1,
+            "Prefix": "",
+            "Suffix": " m³",
+            "MinValue": 0,
+            "MaxValue": 0,
+            "StepSize": 0,
+            "Digits": 0,
+            "Icon": "",
+            "Associations": []
+        },
+        "SAM4.spez": {
+            "Type": 2,
+            "Prefix": "",
+            "Suffix": " kW/(m³/min)",
+            "MinValue": 0,
+            "MaxValue": 0,
+            "StepSize": 0,
+            "Digits": 2,
+            "Icon": "",
+            "Associations": []
+        },
+        "SAM4.degC": {
+            "Type": 2,
+            "Prefix": "",
+            "Suffix": " °C",
+            "MinValue": 0,
+            "MaxValue": 0,
+            "StepSize": 0,
+            "Digits": 1,
+            "Icon": "",
+            "Associations": []
+        },
+        "SAM4.rpm": {
+            "Type": 1,
+            "Prefix": "",
+            "Suffix": " rpm",
+            "MinValue": 0,
+            "MaxValue": 0,
+            "StepSize": 0,
+            "Digits": 0,
+            "Icon": "",
+            "Associations": []
+        },
+        "SAM4.Zustand": {
+            "Type": 1,
+            "Prefix": "",
+            "Suffix": "",
+            "MinValue": 0,
+            "MaxValue": 5,
+            "StepSize": 0,
+            "Digits": 0,
+            "Icon": "",
+            "Associations": [
+                {
+                    "Value": 0,
+                    "Name": "AUS",
+                    "Icon": "",
+                    "Color": 9741240
+                },
+                {
+                    "Value": 1,
+                    "Name": "Bereit",
+                    "Icon": "",
+                    "Color": 2450411
+                },
+                {
+                    "Value": 2,
+                    "Name": "Leerlauf",
+                    "Icon": "",
+                    "Color": 14251782
+                },
+                {
+                    "Value": 3,
+                    "Name": "Last",
+                    "Icon": "",
+                    "Color": 1483594
+                },
+                {
+                    "Value": 4,
+                    "Name": "Störung",
+                    "Icon": "",
+                    "Color": 14427686
+                },
+                {
+                    "Value": 5,
+                    "Name": "Komm.-Störung",
+                    "Icon": "",
+                    "Color": 10033947
+                }
+            ]
+        },
+        "SAM4.Betriebsart": {
+            "Type": 1,
+            "Prefix": "",
+            "Suffix": "",
+            "MinValue": 0,
+            "MaxValue": 3,
+            "StepSize": 0,
+            "Digits": 0,
+            "Icon": "",
+            "Associations": [
+                {
+                    "Value": 0,
+                    "Name": "Station AUS",
+                    "Icon": "",
+                    "Color": 9741240
+                },
+                {
+                    "Value": 1,
+                    "Name": "Handbetrieb",
+                    "Icon": "",
+                    "Color": 14251782
+                },
+                {
+                    "Value": 2,
+                    "Name": "Automatik",
+                    "Icon": "",
+                    "Color": 1483594
+                },
+                {
+                    "Value": 3,
+                    "Name": "unbekannt",
+                    "Icon": "",
+                    "Color": -1
+                }
+            ]
+        },
+        "SAM4.Trockner": {
+            "Type": 1,
+            "Prefix": "",
+            "Suffix": "",
+            "MinValue": 0,
+            "MaxValue": 5,
+            "StepSize": 0,
+            "Digits": 0,
+            "Icon": "",
+            "Associations": [
+                {
+                    "Value": 0,
+                    "Name": "nicht bereit",
+                    "Icon": "",
+                    "Color": 9741240
+                },
+                {
+                    "Value": 1,
+                    "Name": "bereit",
+                    "Icon": "",
+                    "Color": 2450411
+                },
+                {
+                    "Value": 2,
+                    "Name": "läuft",
+                    "Icon": "",
+                    "Color": 1483594
+                },
+                {
+                    "Value": 3,
+                    "Name": "Warnung",
+                    "Icon": "",
+                    "Color": 14251782
+                },
+                {
+                    "Value": 4,
+                    "Name": "Taupunkt hoch",
+                    "Icon": "",
+                    "Color": 14427686
+                },
+                {
+                    "Value": 5,
+                    "Name": "Störung",
+                    "Icon": "",
+                    "Color": 14427686
+                }
+            ]
+        }
+    },
+    "ByteOrder": 0,
+    "Requests": {
+        "Type": 1,
+        "Interval": 5000,
+        "DataBlocks": [
+            {
+                "Function": 4,
+                "Address": 0,
+                "Quantity": 64,
+                "Poller": 5000
+            },
+            {
+                "Function": 4,
+                "Address": 64,
+                "Quantity": 43,
+                "Poller": 5000
+            }
+        ]
+    }
+}

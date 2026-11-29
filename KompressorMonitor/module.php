@@ -78,6 +78,14 @@ class KompressorMonitor extends IPSModule
     /** veraltete Messwerte während eines Laufs */
     private $stale = [];
 
+    /** unplausible Werte [Label => Text] und Diagnose je Datenpunkt */
+    private $implaus = [];
+    private $diag = [];
+    private $diagLabel = [];
+
+    /** Popups des aktuell erzeugten HTML */
+    private $pops = [];
+
     /** Datenquellen des aktuellen Laufs (für EnPI-Dokumentation) */
     private $srcE = '';
     private $srcV = '';
@@ -102,6 +110,7 @@ class KompressorMonitor extends IPSModule
         $this->RegisterPropertyInteger('StVolumeVar', 0);
         $this->RegisterPropertyInteger('StEnergyVar', 0);
         $this->RegisterPropertyInteger('StSpecificVar', 0);
+        $this->RegisterPropertyInteger('StSpecResetVar', 0);
         $this->RegisterPropertyInteger('StCommVar', 0);
         $this->RegisterPropertyInteger('StStatusVar', 0);
         $this->RegisterPropertyInteger('StPANumberVar', 0);
@@ -146,6 +155,8 @@ class KompressorMonitor extends IPSModule
         $this->RegisterAttributeString('Baseline', '{}');
         $this->RegisterAttributeString('EnPIConfigHash', '');
         $this->RegisterAttributeString('EnPIEvents', '[]');
+        $this->RegisterAttributeString('Alarms', '{}');
+        $this->RegisterAttributeString('AlarmLog', '[]');
         $this->RegisterAttributeString('State', '{}');
         $this->RegisterAttributeString('Archive', '[]');
         $this->RegisterAttributeString('MonthArchive', '[]');
@@ -169,6 +180,10 @@ class KompressorMonitor extends IPSModule
         $this->RegisterVariableString('Dashboard', 'Kompressoren – Übersicht', '~HTMLBox', 1);
         $this->RegisterVariableString('Quality', 'Datenqualität', '', 2);
         $this->RegisterVariableString('Shift', 'Aktuelle Schicht', '', 3);
+        $this->RegisterVariableBoolean('AlarmActive', 'Störung aktiv', '~Alert', 6);
+        $this->RegisterVariableInteger('AlarmCount', 'Anzahl Störungen', '', 7);
+        $this->RegisterVariableInteger('WarnCount', 'Anzahl Warnungen', '', 8);
+        $this->RegisterVariableString('AlarmText', 'Aktive Meldungen', '', 9);
 
         $this->RegisterVariableFloat('EnergyShift', 'Station: Energie Schicht', 'KMON.kWh', 10);
         $this->RegisterVariableFloat('VolumeShift', 'Station: Liefermenge Schicht', 'KMON.m3', 11);
@@ -192,7 +207,7 @@ class KompressorMonitor extends IPSModule
             $this->RegisterVariableFloat($ident, $def[0], $def[1], $def[2]);
         }
 
-        $this->SetupArchive(array_keys(self::ENPI_VARS));
+        $this->SetupArchive(array_merge(array_keys(self::ENPI_VARS), ['AlarmActive', 'AlarmCount', 'WarnCount']));
         $this->LogConfigChange();
 
         // ---------- Kompressoren ----------
@@ -547,12 +562,18 @@ class KompressorMonitor extends IPSModule
             return null;
         }
 
+        $this->diagLabel[$label] = $id;
+
         if (!IPS_VariableExists($id)) {
             $this->issues[] = 'Variable fehlt: ' . $label . ' (' . $id . ')';
+            $this->diag[$id] = ['label' => $label, 'id' => $id, 'value' => null, 'age' => null, 'state' => 'fehlt'];
             return null;
         }
 
         $v = GetValue($id);
+        $updated = (int)(IPS_GetVariable($id)['VariableUpdated'] ?? 0);
+        $age = $updated > 0 ? $this->Now() - $updated : null;
+        $this->diag[$id] = ['label' => $label, 'id' => $id, 'value' => $v, 'age' => $age, 'state' => 'OK'];
 
         if (is_bool($v)) {
             $v = $v ? 1 : 0;
@@ -560,21 +581,64 @@ class KompressorMonitor extends IPSModule
 
         if (!is_numeric($v) || !is_finite((float)$v)) {
             $this->issues[] = 'Ungültiger Wert: ' . $label;
+            $this->diag[$id]['state'] = 'ungültig';
             return null;
         }
 
         $limit = $this->ReadPropertyInteger('StaleSeconds');
 
-        if ($limit > 0) {
-
-            $updated = (int)(IPS_GetVariable($id)['VariableUpdated'] ?? 0);
-
-            if ($updated > 0 && $this->Now() - $updated > $limit) {
-                $this->stale[] = $label;
-            }
+        if ($limit > 0 && $age !== null && $age > $limit) {
+            $this->stale[] = $label;
+            $this->diag[$id]['state'] = 'veraltet';
         }
 
         return (float)$v;
+    }
+
+
+    /**
+     * Plausibilitätsprüfung: 0x7FFF/0x8000-Platzhalter („kein Wert“) und Wertebereich.
+     * $drop = Wert grundsätzlich verwerfen (z. B. falsches Prozessabbild).
+     */
+    private function Lim(?float $v, string $label, float $min, float $max, bool $drop = false): ?float
+    {
+        if ($v === null) {
+            return null;
+        }
+
+        $id = $this->diagLabel[$label] ?? 0;
+
+        if ($drop) {
+            if ($id) {
+                $this->diag[$id]['state'] = 'verworfen (PA ≠ 0)';
+            }
+            return null;
+        }
+
+        $text = null;
+
+        foreach ([1, 0.1, 0.01, 0.001] as $f) {
+            foreach ([32767, -32768, 2147483647, -2147483648] as $r) {
+                if (abs($v - $r * $f) <= 1e-6 * abs($r * $f)) {
+                    $text = $label . ': kein Messwert (0x' . ($r > 0 ? '7FFF' : '8000') . ')';
+                    break 2;
+                }
+            }
+        }
+
+        if ($text === null && ($v < $min || $v > $max)) {
+            $text = $label . ' = ' . self::N($v, abs($v) < 100 ? 2 : 0) . ' außerhalb ' . self::N($min) . '…' . self::N($max);
+        }
+
+        if ($text !== null) {
+            $this->implaus[$label] = $text;
+            if ($id) {
+                $this->diag[$id]['state'] = 'unplausibel';
+            }
+            return null;
+        }
+
+        return $v;
     }
 
 
@@ -602,6 +666,9 @@ class KompressorMonitor extends IPSModule
     {
         $this->issues = [];
         $this->stale = [];
+        $this->implaus = [];
+        $this->diag = [];
+        $this->diagLabel = [];
 
         $now = $this->Now();
         $comps = $this->Compressors();
@@ -625,6 +692,25 @@ class KompressorMonitor extends IPSModule
         $s['amb'] = $this->ReadVar($this->ReadPropertyInteger('AmbientTempVar'), 'Umgebungstemperatur');
         $s['xvol'] = $this->ReadVar($this->ReadPropertyInteger('MeasVolumeVar'), 'Volumenzähler (Messung)');
         $s['xflow'] = $this->ReadVar($this->ReadPropertyInteger('MeasFlowVar'), 'Volumenstrom (Messung)');
+        $s['specReset'] = $this->ReadVar($this->ReadPropertyInteger('StSpecResetVar'), 'spez. Leistung seit Reset');
+
+        // Falsches Prozessabbild (PA ≠ 0): alle SAM-Werte verwerfen
+        $paBad = $s['pa'] !== null && (int)round($s['pa']) !== 0;
+
+        $s['p'] = $this->Lim($s['p'], 'Netzdruck', 0, 25, $paBad);
+        $s['flow'] = $this->Lim($s['flow'], 'Liefermenge Station', 0, 2000, $paBad);
+        $s['kW'] = $this->Lim($s['kW'], 'Leistung Station', -1, 20000, $paBad);
+        $s['vol'] = $this->Lim($s['vol'], 'Gesamtliefervolumen', 0, 4.3e9, $paBad);
+        $s['meter'] = $this->Lim($s['meter'], 'Gesamtarbeit', 0, 4.3e9, $paBad);
+        $s['spec'] = $this->Lim($s['spec'], 'spez. Leistung', 0, 100, $paBad);
+        $s['specReset'] = $this->Lim($s['specReset'], 'spez. Leistung seit Reset', 0, 100, $paBad);
+        $s['xflow'] = $this->Lim($s['xflow'], 'Volumenstrom (Messung)', 0, 2000);
+        $s['amb'] = $this->Lim($s['amb'], 'Umgebungstemperatur', -40, 80);
+
+        if ($paBad) {
+            $s['status'] = null;
+            $s['comm'] = null;
+        }
 
         $prodID = $this->ReadPropertyInteger('ProductionVar');
         $prod = $this->ReadVar($prodID, 'Produktion');
@@ -641,11 +727,20 @@ class KompressorMonitor extends IPSModule
             $l = [
                 'name' => $c['name'],
                 'rated' => $c['rated'],
-                'kW' => $this->ReadVar($c['power'], $c['name'] . ' Leistung'),
-                'meter' => $this->ReadVar($c['energy'], $c['name'] . ' Energiezähler'),
-                'flow' => $this->ReadVar($c['flow'], $c['name'] . ' Liefermenge'),
-                'vet' => $this->ReadVar($c['vet'], $c['name'] . ' VET'),
-                'rpm' => $this->ReadVar($c['rpm'], $c['name'] . ' Drehzahl'),
+                'kW' => $this->Lim($this->ReadVar($c['power'], $c['name'] . ' Leistung'), $c['name'] . ' Leistung', -1, max(3.0 * $c['rated'], 2000.0), $paBad),
+                'meter' => $this->Lim($this->ReadVar($c['energy'], $c['name'] . ' Energiezähler'), $c['name'] . ' Energiezähler', 0, 1e12),
+                'flow' => $this->Lim($this->ReadVar($c['flow'], $c['name'] . ' Liefermenge'), $c['name'] . ' Liefermenge', 0, 500, $paBad),
+                'vet' => $this->Lim($this->ReadVar($c['vet'], $c['name'] . ' VET'), $c['name'] . ' VET', -30, 200, $paBad),
+                'rpm' => $this->Lim($this->ReadVar($c['rpm'], $c['name'] . ' Drehzahl'), $c['name'] . ' Drehzahl', 0, 20000, $paBad),
+                'key' => $c['key'],
+                'high' => $c['high'],
+                'statusCfg' => $c['status'] > 0,
+                'commNo' => $c['comm'],
+                'word' => null,
+                'byte' => null,
+                'on' => null,
+                'idle' => false,
+                'fault' => false,
                 'hasFlow' => $c['flow'] > 0,
                 'hasEnergy' => $c['energy'] > 0 || $c['power'] > 0,
                 'comm' => false,
@@ -665,6 +760,13 @@ class KompressorMonitor extends IPSModule
 
             $word = $this->ReadWord($c['status'], $c['name'] . ' Status');
 
+            if ($paBad && $word !== null) {
+                $this->diag[$c['status']]['state'] = 'verworfen (PA ≠ 0)';
+                $word = null;
+            }
+
+            $l['word'] = $word;
+
             if ($word !== null) {
 
                 // Bit 0 EIN · 1 EIN+Fern · 2 Motor · 3 Last · 4 Leerlauf
@@ -679,6 +781,10 @@ class KompressorMonitor extends IPSModule
                 $fault = self::Bit($b, 5);
                 $l['warn'] = self::Bit($b, 6);
                 $l['maint'] = self::Bit($b, 7);
+                $l['byte'] = $b;
+                $l['on'] = $on;
+                $l['idle'] = $idle;
+                $l['fault'] = $fault;
 
                 if ($fault) {
                     $l['state'] = self::ST_STOER;
@@ -1220,7 +1326,12 @@ class KompressorMonitor extends IPSModule
             // Bit 0 Störung · 1 betriebsbereit · 2 Warnung · 3 Taupunkt hoch · 4 Kältekompressor
             $b = $dr['high'] ? ($w >> 8) & 0xFF : $w & 0xFF;
 
+            if ($paBad) {
+                continue;
+            }
+
             $trockner[] = [
+                'byte' => $b,
                 'name' => $dr['name'],
                 'fault' => self::Bit($b, 0),
                 'ready' => self::Bit($b, 1),
@@ -1250,7 +1361,7 @@ class KompressorMonitor extends IPSModule
         }
 
         if ($s['pa'] !== null && (int)round($s['pa']) !== 0) {
-            $flags[] = 'PA-Nummer ' . (int)round($s['pa']) . ' statt 0 – falsches Prozessabbild';
+            $flags[] = 'PA-Nummer ' . (int)round($s['pa']) . ' statt 0 – SAM-Werte verworfen';
         }
 
         foreach ($live as $l) {
@@ -1270,6 +1381,11 @@ class KompressorMonitor extends IPSModule
 
         foreach (array_slice(array_unique($this->issues), 0, 4) as $issue) {
             $flags[] = $issue;
+        }
+
+        if ($this->implaus) {
+            $flags[] = 'unplausibel: ' . implode(', ', array_slice(array_keys($this->implaus), 0, 4))
+                . (count($this->implaus) > 4 ? ' …' : '');
         }
 
         // Abgleich SAM-Leistung ↔ Summe Kompressoren
@@ -1293,6 +1409,8 @@ class KompressorMonitor extends IPSModule
         }
 
         $quality = $flags ? implode(' · ', $flags) : 'OK';
+
+        $alarms = $this->EvalAlarms($s, $live, $trockner, $paBad, $now);
 
 
         // ========================================
@@ -1347,7 +1465,13 @@ class KompressorMonitor extends IPSModule
                 'kW' => $kWNow === null ? null : round($kWNow, 2),
                 'flow' => $flowNow === null ? null : round($flowNow, 3),
                 'p' => $s['p'] === null ? null : round($s['p'], 3),
-                'load' => $nLoad
+                'load' => $nLoad,
+                'c' => array_combine(
+                    array_map([self::class, 'H'], array_keys($live)),
+                    array_map(static function ($l) {
+                        return [$l['kW'] === null ? null : round($l['kW'], 1), $l['state']];
+                    }, array_values($live))
+                ) ?: []
             ];
 
             $history = array_values(array_filter(
@@ -1400,7 +1524,11 @@ class KompressorMonitor extends IPSModule
                 'volumeSrc' => $volumeSrc,
                 'deviation' => $deviation,
                 'fontCss' => self::FontCss($font, '/user/fonts/', $fontFiles),
-                'enpi' => $this->EnPIMonthNow($enpiDays, $now)
+                'enpi' => $this->EnPIMonthNow($enpiDays, $now),
+                'alarms' => $alarms,
+                's' => $s,
+                'paBad' => $paBad,
+                'diag' => $this->diag
             ]);
 
             if (GetValue($this->GetIDForIdent('Dashboard')) !== $html) {
@@ -1712,7 +1840,8 @@ class KompressorMonitor extends IPSModule
             }
         ));
 
-        $head = '<section class="kc-card kc-chartcard"><div class="kc-h">Verlauf Station <span>';
+        $head = '<section class="kc-card kc-chartcard">' . self::Hit('chart', 'Verlauf im Detail (1 h / 8 h / 24 h)')
+            . '<div class="kc-h">Verlauf Station <span><span class="kc-zoom">⤢</span> ';
 
         if (count($pts) < 2) {
             return $head . 'noch keine Daten</span></div><div class="kc-chart"></div></section>';
@@ -1814,9 +1943,6 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
     width: 100%;
     height: 100vh;
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     background: rgb(240,240,240);
 }
 
@@ -1826,9 +1952,8 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
     font-family: 'Poppins', Arial, sans-serif;
     color: #54575A;
     background: rgb(240,240,240);
-    width: calc(1920 * var(--u));
-    height: calc(1080 * var(--u));
-    flex: none;
+    width: 100%;
+    height: 100%;
     padding: calc(14 * var(--u)) calc(18 * var(--u)) calc(8 * var(--u));
     box-sizing: border-box;
     display: grid;
@@ -1839,6 +1964,19 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
     line-height: 1.35;
 }
 .kc * { box-sizing: border-box; font-family: inherit; }
+
+/* Dashboard: volle Breite, Meldungsspalte rechts */
+.kc.dash {
+    grid-template-columns: minmax(0, 1fr) calc(390 * var(--u));
+    grid-template-areas: "head head" "top msgs" "comps msgs" "bottom bottom" "foot foot";
+}
+.kc.dash > .kc-head { grid-area: head; }
+.kc.dash > .kc-top { grid-area: top; }
+.kc.dash > .kc-compsec { grid-area: comps; }
+.kc.dash > .kc-msgs { grid-area: msgs; }
+.kc.dash > .kc-bottom { grid-area: bottom; }
+.kc.dash > .kc-foot { grid-area: foot; }
+label.kc-pill { cursor: pointer; }
 
 /* ---------- Kopf ---------- */
 .kc-head { display: flex; align-items: center; gap: calc(16 * var(--u)); min-width: 0; }
@@ -1941,6 +2079,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
     gap: calc(10 * var(--u));
 }
 .kc-comp {
+    position: relative;
     background: #f8fafc;
     border-radius: calc(10 * var(--u));
     border-top: calc(4 * var(--u)) solid var(--sc);
@@ -2103,7 +2242,7 @@ CSS;
         $price = $d['price'];
         $nC = max(1, count($live));
 
-        $cols = $nC <= 8 ? $nC : (int)ceil($nC / 2);
+        $cols = max(4, $nC <= 8 ? $nC : (int)ceil($nC / 2));
         $dense = $nC > 8 ? ' dense' : '';
 
         // Tabellenzeilen an die verfügbare Höhe anpassen
@@ -2120,7 +2259,19 @@ CSS;
             'Nacht' => sprintf('%02d–%02d', ($h0 + 16) % 24, $h0)
         ];
 
-        $css = self::BaseCss();
+        $css = self::BaseCss() . self::PopCss();
+
+        // ---------- Popups vorbereiten ----------
+        $this->pops = [];
+        $this->PopStation($d);
+        $this->PopChart($d['history'], $live, $now);
+        $this->PopMessages($d['alarms']);
+
+        foreach ($live as $key => $l) {
+            $this->PopCompressor('c' . self::H($key), $key, $l, $shift, $month, $d['history'], $d['alarms'], $price, $now);
+        }
+
+        [$popInputs, $popHtml] = $this->PopParts();
 
         // ========== Kopf ==========
 
@@ -2163,8 +2314,16 @@ CSS;
                 . self::N($ix, 3) . '</span>' . $pills;
         }
 
+        $ac = $d['alarms']['count'];
+        $msgPill = $ac['error'] > 0
+            ? '<label class="kc-pill bad" for="kc-t-msgs">● ' . $ac['error'] . ' Störung' . ($ac['error'] === 1 ? '' : 'en') . '</label>'
+            : ($ac['warn'] > 0
+                ? '<label class="kc-pill warn" for="kc-t-msgs">' . $ac['warn'] . ' Warnung' . ($ac['warn'] === 1 ? '' : 'en') . '</label>'
+                : '<label class="kc-pill good" for="kc-t-msgs">Keine Störung</label>');
+        $dataCls = $qualityOK ? 'good' : (($d['paBad'] || $this->stale) ? 'bad' : 'warn');
+
         $html = $d['fontCss'] . $css
-            . '<div class="kc-wrap"><div class="kc' . $dense . '">'
+            . '<div class="kc-wrap">' . $popInputs . '<div class="kc dash' . $dense . '">'
             . '<header class="kc-head">'
             . '<div class="kc-title">' . self::E($this->ReadPropertyString('Title')) . '</div>'
             . '<div class="kc-shiftinfo">'
@@ -2175,8 +2334,9 @@ CSS;
             . '</div>'
             . '<div class="kc-right">'
                 . '<span class="kc-stand">Stand ' . date('d.m.Y H:i', $now) . '</span>'
-                . '<span class="kc-pill ' . ($qualityOK ? 'good' : 'warn') . '" title="' . self::E($d['quality']) . '">Daten: '
-                    . self::E($qualityOK ? 'OK' : $d['quality']) . '</span>'
+                . '<label class="kc-pill ' . $dataCls . '" for="kc-t-station" title="' . self::E($d['quality']) . '">Daten: '
+                    . self::E($qualityOK ? 'OK' : $d['quality']) . '</label>'
+                . $msgPill
                 . $pills
             . '</div>'
             . '</header>';
@@ -2230,8 +2390,8 @@ CSS;
             }
         }
 
-        $html .= '<section class="kc-card">'
-            . '<div class="kc-h">Station · live <span>' . $d['nLoad'] . ' von ' . count($live) . ' in Last</span></div>'
+        $html .= '<section class="kc-card">' . self::Hit('station', 'Alle Datenpunkte und Statusbits anzeigen')
+            . '<div class="kc-h">Station · live <span>' . $d['nLoad'] . ' von ' . count($live) . ' in Last<span class="kc-zoom">⤢</span></span></div>'
             . '<div class="kc-label">Netzdruck</div>'
             . '<div class="kc-big">' . self::O($d['pNow'], 2) . ($d['pNow'] !== null ? '<small>bar</small>' : '') . '</div>'
             . '<div class="kc-bigsub">' . self::E($pRange) . '</div>'
@@ -2334,7 +2494,7 @@ CSS;
                 ? '<span>' . self::N(100.0 * $l['kW'] / $l['rated'], 0) . ' % Nenn</span>'
                 : '';
 
-            $tiles .= '<div class="kc-comp" style="--sc:' . $info[2] . '">'
+            $tiles .= '<div class="kc-comp" style="--sc:' . $info[2] . '">' . self::Hit('c' . self::H($key), $l['name'] . ': Details')
                 . '<div class="kc-comp-head"><div class="kc-comp-name">' . self::E($l['name']) . '</div>'
                     . '<span class="kc-pill sm ' . $info[1] . '">' . self::E($info[0]) . '</span></div>'
                 . '<div class="kc-comp-kw">' . self::O($l['kW'], 1)
@@ -2352,11 +2512,13 @@ CSS;
             $legend .= '<i class="kc-sw" style="background:' . self::STATES[$i][2] . '"></i>' . self::STATES[$i][0] . ' &nbsp;';
         }
 
-        $html .= '<section class="kc-card">'
-            . '<div class="kc-h">Kompressoren · live <span>Balken = Zeitanteile der Schicht: ' . $legend . '</span></div>'
+        $html .= '<section class="kc-card kc-compsec">'
+            . '<div class="kc-h">Kompressoren · live <span>Kachel anklicken = Details · Balken = Zeitanteile der Schicht: ' . $legend . '</span></div>'
             . '<div class="kc-comps" style="--cols:' . max(1, $cols) . '">'
             . ($tiles !== '' ? $tiles : '<div>Keine Kompressoren konfiguriert</div>')
             . '</div></section>';
+
+        $html .= self::MsgCard($d['alarms'], $now);
 
         // ========== Untere Reihe ==========
 
@@ -2591,10 +2753,10 @@ CSS;
             . ' · Leer-E = Energie während Leerlauf (Motor läuft, keine Förderung)'
             . ' · 1 kW/(m³/min) = 0,0167 kWh/m³ · Farben kWh/m³: ≤ 0,110 grün, ≤ 0,140 gelb'
             . $dev
-            . ' · * Schicht unvollständig'
+            . ' · * Schicht unvollständig · Karten mit ⤢ anklicken = Details'
             . '</footer>';
 
-        return $html . '</div></div>';
+        return $html . '</div>' . $popHtml . '</div>';
     }
 
 
@@ -3404,7 +3566,7 @@ CSS;
             if (!isset($m[$key])) {
                 $m[$key] = ['key' => $key, 'kwh' => 0.0, 'm3' => 0.0, 'n' => 0, 'nValid' => 0,
                     'eKwh' => 0.0, 'eExp' => 0.0, 'nEval' => 0, 'idle' => 0.0, 'ckwh' => 0.0, 'phase' => $e['phase'], 'outside' => 0,
-                    'r' => [0.0, 0.0, 0, 0], 'b' => [0.0, 0.0, 0, 0]];
+                    'r' => [0.0, 0.0, 0, 0, 0.0], 'b' => [0.0, 0.0, 0, 0, 0.0]];
             }
 
             $r = &$m[$key];
@@ -3426,6 +3588,7 @@ CSS;
                 $r[$g][1] += $e['exp'];
                 $r[$g][2]++;
                 $r[$g][3] += !empty($e['outside']) ? 1 : 0;
+                $r[$g][4] += (float)$e['m3'];
             }
 
             if ($e['phase'] === 'report') {
@@ -3437,12 +3600,14 @@ CSS;
 
         foreach ($m as &$r) {
             $g = $r['r'][2] > 0 ? $r['r'] : $r['b'];
-            [$r['eKwh'], $r['eExp'], $r['nEval'], $r['outside']] = $g;
+            [$r['eKwh'], $r['eExp'], $r['nEval'], $r['outside'], $r['eM3']] = $g;
             unset($r['r'], $r['b']);
             $r['spec'] = $r['m3'] > 0 ? $r['kwh'] / $r['m3'] : null;
             $r['idx'] = $r['eExp'] > 0 ? $r['eKwh'] / $r['eExp'] : null;
             $r['sav'] = $r['eExp'] > 0 ? $r['eExp'] - $r['eKwh'] : null;
-            $r['specN'] = ($r['eExp'] > 0 && $r['m3'] > 0) ? $r['eExp'] / $r['m3'] : null;
+            // beide spezifischen Werte über dieselben bewerteten Tage
+            $r['specE'] = $r['eM3'] > 0 ? $r['eKwh'] / $r['eM3'] : null;
+            $r['specN'] = ($r['eExp'] > 0 && $r['eM3'] > 0) ? $r['eExp'] / $r['eM3'] : null;
             $r['idlePct'] = $r['ckwh'] > 0 ? 100 * $r['idle'] / $r['ckwh'] : null;
         }
         unset($r);
@@ -3727,7 +3892,12 @@ CSS;
         $lastKey = $ev ? substr((string)array_key_last($ev), 0, 7) : date('Y-m', $now);
         $cur = $months[$lastKey] ?? null;
 
-        $css = self::BaseCss() . <<<'CSS'
+        $this->pops = [];
+        $this->AddPop('scatter', 'Energie über Liefermenge je Tag', 'EnB-Modell ' . self::E(self::ModelFormula($bl)), $this->ScatterBig($ev, $bl));
+        $this->AddPop('cusum', 'CUSUM · kumulierte Einsparung seit EnB', $bl ? self::E($bl['id']) : 'keine EnB', self::CusumBig($ev, $cusum, $price));
+        [$popInputs, $popHtml] = $this->PopParts();
+
+        $css = self::BaseCss() . self::PopCss() . <<<'CSS'
 <style>
 .kc.enpi { grid-template-rows: auto minmax(0, 1fr) calc(500 * var(--u)) auto; }
 .kc-etop {
@@ -3771,7 +3941,7 @@ CSS;
             : '<span class="kc-pill blue" title="' . self::E(self::ModelFormula($bl)) . '">' . self::E($bl['id']) . '</span>'
                 . '<span class="kc-pill ' . ($static ? 'warn' : 'good') . '">Statische Faktoren: ' . ($static ? 'prüfen' : 'unverändert') . '</span>';
 
-        $html = $fontCss . $css . '<div class="kc-wrap"><div class="kc enpi">'
+        $html = $fontCss . $css . '<div class="kc-wrap">' . $popInputs . '<div class="kc enpi">'
             . '<header class="kc-head">'
             . '<div class="kc-title">' . self::E($this->ReadPropertyString('Title')) . ' · EnPI</div>'
             . '<div class="kc-shiftinfo">ISO 50001 / ISO 50006 · EnPI-Grenze Druckluftstation · Bezug Produktionstag</div>'
@@ -3803,8 +3973,8 @@ CSS;
                     . (($cur['eExp'] ?? 0) > 0 ? '<small>kWh</small>' : '') . '</div></div>'
                 . '<div><div class="kc-label">Energie erwartet (EnB)</div><div class="kc-num">' . self::O(($cur['eExp'] ?? 0) > 0 ? $cur['eExp'] : null, 0)
                     . (($cur['eExp'] ?? 0) > 0 ? '<small>kWh</small>' : '') . '</div></div>'
-                . '<div><div class="kc-label">kWh/m³ Ist</div><div class="kc-num" style="color:' . self::SpecColor($cur['spec'] ?? null) . '">'
-                    . self::O($cur['spec'] ?? null, 4) . '</div></div>'
+                . '<div><div class="kc-label">kWh/m³ Ist (bewertete Tage)</div><div class="kc-num" style="color:' . self::SpecColor($cur['specE'] ?? $cur['spec'] ?? null) . '">'
+                    . self::O($cur['specE'] ?? $cur['spec'] ?? null, 4) . '</div></div>'
                 . '<div><div class="kc-label">kWh/m³ EnB normalisiert</div><div class="kc-num">' . self::O($cur['specN'] ?? null, 4) . '</div></div>'
                 . '<div><div class="kc-label">Einsparung Monat</div><div class="kc-num">' . self::O($cur['sav'] ?? null, 0)
                     . (($cur['sav'] ?? null) !== null ? '<small>kWh · ' . self::N($cur['sav'] * $price, 0) . ' €</small>' : '') . '</div></div>'
@@ -3984,7 +4154,7 @@ CSS;
             . ($lastEv ? ' · letztes Ereignis ' . self::E($lastEv[0] . ' ' . $lastEv[1]) : '')
             . '</footer>';
 
-        return $html . '</div></div>';
+        return $html . '</div>' . $popHtml . '</div>';
     }
 
 
@@ -3995,7 +4165,8 @@ CSS;
             return !empty($e['valid']) && $e['m3'] > 0;
         }));
 
-        $head = '<section class="kc-card kc-chartcard"><div class="kc-h">E über V je Tag <span>';
+        $head = '<section class="kc-card kc-chartcard">' . self::Hit('scatter', 'Streudiagramm im Detail')
+            . '<div class="kc-h">E über V je Tag <span><span class="kc-zoom">⤢</span> ';
 
         if (count($pts) < 3) {
             return $head . 'zu wenige gültige Tage</span></div><div class="kc-chart"></div></section>';
@@ -4063,7 +4234,8 @@ CSS;
     /** kumulierte Einsparung seit Ende des EnB-Zeitraums */
     private static function EnPICusum(array $series, float $price): string
     {
-        $head = '<section class="kc-card kc-chartcard"><div class="kc-h">CUSUM · kumulierte Einsparung <span>';
+        $head = '<section class="kc-card kc-chartcard">' . self::Hit('cusum', 'CUSUM im Detail')
+            . '<div class="kc-h">CUSUM · kumulierte Einsparung <span><span class="kc-zoom">⤢</span> ';
 
         if (count($series) < 2) {
             return $head . 'ab dem 2. Tag nach EnB-Ende</span></div><div class="kc-chart"></div></section>';
@@ -4100,4 +4272,1135 @@ CSS;
                 . date('d.m.y', strtotime(end($series)[0])) . '</span></div>'
             . '</section>';
     }
+
+
+    // ============================================
+    // 19. MELDUNGEN (Störungen, Warnungen, Hinweise)
+    // ============================================
+
+    /** kurzer, stabiler Schlüssel je Kompressor für den Verlauf */
+    private static function H(string $key): string
+    {
+        return substr(md5($key), 0, 6);
+    }
+
+
+    private function EvalAlarms(array $s, array $live, array $dryers, bool $paBad, int $now): array
+    {
+        $act = [];
+
+        $add = static function (string $key, string $sev, string $text, string $src = '') use (&$act): void {
+            $act[$key] = ['sev' => $sev, 'text' => $text, 'src' => $src];
+        };
+
+        if ($paBad) {
+            $add('pa', 'error', 'SAM sendet Prozessabbild Nr. ' . (int)round($s['pa']) . ' statt 0 – alle SAM-Werte werden verworfen. '
+                . 'Abhilfe: Vorgabe PA-Nummer (Holding-Register 40010, ID 9) auf 0 setzen bzw. Leitwarte prüfen.', 'station');
+        }
+
+        $w = $s['status'];
+
+        if ($w !== null) {
+
+            if (self::Bit($w, 5)) {
+                $add('st:5', 'error', 'Station: Sammelstörung', 'station');
+            }
+            if (self::Bit($w, 7)) {
+                $add('st:7', 'error', 'SAM: Kommunikationsstörung Leittechnik', 'station');
+            }
+            if (self::Bit($w, 6)) {
+                $add('st:6', 'warn', 'Station: Sammelwartung', 'station');
+            }
+            if (self::Bit($w, 10)) {
+                $add('st:10', 'warn', 'Station im Handbetrieb', 'station');
+            }
+            if (self::Bit($w, 9)) {
+                $add('st:9', 'info', 'Druckluftstation AUS (keine Drucklufterzeugung)', 'station');
+            }
+        }
+
+        foreach ($live as $key => $l) {
+
+            $n = $l['name'];
+            $src = 'c:' . $key;
+
+            if ($l['comm']) {
+                $add($src . ':comm', 'error', $n . ': Kommunikationsstörung (SIGMA NETWORK / PROFIBUS)', $src);
+            }
+            if ($l['fault']) {
+                $add($src . ':fault', 'error', $n . ': Sammelstörung', $src);
+            }
+            if ($l['warn']) {
+                $add($src . ':warn', 'warn', $n . ': Sammelwarnung', $src);
+            }
+            if ($l['maint']) {
+                $add($src . ':maint', 'warn', $n . ': Wartung fällig', $src);
+            }
+
+            if ($l['word'] !== null && !$l['comm'] && !$l['fault']) {
+                if (!$l['on']) {
+                    $add($src . ':off', 'info', $n . ': ausgeschaltet', $src);
+                } elseif (!$l['remote']) {
+                    $add($src . ':local', 'info', $n . ': nicht im Fernbetrieb (SAM regelt nicht)', $src);
+                }
+            }
+
+            if (!$l['statusCfg'] && $l['rated'] <= 0) {
+                $add($src . ':nostatus', 'info', $n . ': kein Statuswort zugeordnet – Zustand unbekannt', $src);
+            } elseif ($l['statusCfg'] && $l['word'] === null && !$paBad) {
+                $add($src . ':nostatusval', 'warn', $n . ': Statuswort ohne gültigen Wert', $src);
+            }
+        }
+
+        foreach ($dryers as $i => $dr) {
+
+            $src = 'd:' . $i;
+
+            if ($dr['fault']) {
+                $add($src . ':fault', 'error', $dr['name'] . ': Sammelstörung', $src);
+            }
+            if ($dr['dew']) {
+                $add($src . ':dew', 'error', $dr['name'] . ': Taupunkt hoch', $src);
+            }
+            if ($dr['warn']) {
+                $add($src . ':warn', 'warn', $dr['name'] . ': Sammelwarnung', $src);
+            }
+            if (!$dr['ready'] && !$dr['fault']) {
+                $add($src . ':ready', 'info', $dr['name'] . ': nicht betriebsbereit', $src);
+            }
+        }
+
+        if ($this->stale) {
+            $add('data:stale', 'error', 'Messwerte veraltet – Modbus-Verbindung prüfen: '
+                . implode(', ', array_slice($this->stale, 0, 6)) . (count($this->stale) > 6 ? ' …' : ''), 'data');
+        }
+
+        foreach ($this->implaus as $label => $text) {
+            $add('pl:' . $label, 'warn', 'Unplausibel: ' . $text, 'data');
+        }
+
+        foreach (array_unique($this->issues) as $text) {
+            $add('is:' . md5($text), 'warn', $text, 'data');
+        }
+
+        // ---------- kommt / geht ----------
+
+        $prev = json_decode($this->ReadAttributeString('Alarms'), true);
+        $prev = is_array($prev) ? $prev : [];
+        $log = json_decode($this->ReadAttributeString('AlarmLog'), true);
+        $log = is_array($log) ? $log : [];
+        $changed = false;
+
+        foreach ($act as $k => $a) {
+
+            if (!isset($prev[$k])) {
+                $act[$k]['since'] = $now;
+                $log[] = [$now, 1, $a['sev'], $a['text'], 0, $a['src']];
+                $changed = true;
+
+                if ($a['sev'] === 'error') {
+                    IPS_LogMessage('KompressorMonitor', 'Störung kommt: ' . $a['text']);
+                }
+            } else {
+                $act[$k]['since'] = (int)$prev[$k]['since'];
+                $changed = $changed || $prev[$k]['sev'] !== $a['sev'] || $prev[$k]['text'] !== $a['text'];
+            }
+        }
+
+        foreach ($prev as $k => $p) {
+            if (!isset($act[$k])) {
+                $log[] = [$now, 0, $p['sev'], $p['text'], $now - (int)$p['since'], $p['src'] ?? ''];
+                $changed = true;
+
+                if ($p['sev'] === 'error') {
+                    IPS_LogMessage('KompressorMonitor', 'Störung geht: ' . $p['text']);
+                }
+            }
+        }
+
+        if ($changed) {
+            $log = array_slice($log, -300);
+            $this->WriteAttributeString('Alarms', json_encode($act, JSON_UNESCAPED_UNICODE));
+            $this->WriteAttributeString('AlarmLog', json_encode($log, JSON_UNESCAPED_UNICODE));
+        }
+
+        $rank = ['error' => 0, 'warn' => 1, 'info' => 2];
+
+        uasort($act, static function ($a, $b) use ($rank) {
+            return [$rank[$a['sev']], $b['since']] <=> [$rank[$b['sev']], $a['since']];
+        });
+
+        $count = ['error' => 0, 'warn' => 0, 'info' => 0];
+
+        foreach ($act as $a) {
+            $count[$a['sev']]++;
+        }
+
+        $this->SetValue('AlarmActive', $count['error'] > 0);
+        $this->SetValue('AlarmCount', $count['error']);
+        $this->SetValue('WarnCount', $count['warn']);
+        $this->SetValue('AlarmText', implode("\n", array_map(static function ($a) {
+            return $a['text'];
+        }, array_filter($act, static function ($a) {
+            return $a['sev'] !== 'info';
+        }))));
+
+        return ['active' => $act, 'log' => $log, 'count' => $count];
+    }
+
+
+    private static function Dur(int $sec): string
+    {
+        if ($sec < 3600) {
+            return max(0, intdiv($sec, 60)) . ' min';
+        }
+
+        if ($sec < 86400) {
+            return intdiv($sec, 3600) . ' h ' . intdiv($sec % 3600, 60) . ' min';
+        }
+
+        return intdiv($sec, 86400) . ' d ' . intdiv($sec % 86400, 3600) . ' h';
+    }
+
+
+    // ============================================
+    // 20. POPUPS (ohne JavaScript: Checkbox + Label)
+    // ============================================
+
+    private static function PopCss(): string
+    {
+        return <<<'CSS'
+<style>
+.kc-card { position: relative; }
+.kc-hit { position: absolute; inset: 0; cursor: pointer; z-index: 3; border-radius: inherit; }
+.kc-hit:hover { background: rgba(37,99,235,.035); box-shadow: inset 0 0 0 2px rgba(37,99,235,.28); }
+.kc-zoom { font-weight: 400; opacity: .55; margin-left: calc(6 * var(--u)); }
+.kc-tg { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; margin: 0; }
+.kc-pop {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    align-items: center; justify-content: center;
+    font-family: 'Poppins', Arial, sans-serif; color: #54575A; font-size: 14px; line-height: 1.4;
+}
+.kc-pop * { box-sizing: border-box; font-family: inherit; }
+.kc-pop-bg { position: absolute; inset: 0; background: rgba(30,41,59,.45); cursor: pointer; }
+.kc-pop-box {
+    position: relative; background: #fff; border-radius: 16px;
+    width: min(1560px, 96vw); max-height: 94vh; overflow: auto;
+    padding: 0 24px 22px; box-shadow: 0 20px 60px rgba(15,23,42,.25);
+}
+.kc-pop-head {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    position: sticky; top: 0; background: #fff; padding: 16px 0 10px; z-index: 5;
+    border-bottom: 1px solid #edf1f5; margin-bottom: 12px;
+}
+.kc-pop-title { font-size: 20px; font-weight: 700; }
+.kc-pop-sub { font-size: 13px; }
+.kc-pop-x {
+    margin-left: auto; cursor: pointer; font-size: 24px; line-height: 1;
+    width: 38px; height: 38px; border-radius: 50%; background: #f1f5f9;
+    display: flex; align-items: center; justify-content: center; flex: none;
+}
+.kc-pop-x:hover { background: #e2e8f0; }
+.kc-pop .kc-pill { padding: 5px 12px; font-size: 12px; max-width: none; }
+.kc-psec { font-weight: 700; font-size: 15px; margin: 18px 0 8px; display: flex; gap: 10px; align-items: baseline; }
+.kc-psec span { font-weight: 400; font-size: 12px; }
+.kc-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+.kc-pv { background: #f8fafc; border-radius: 10px; padding: 8px 12px; min-width: 0; }
+.kc-pv span { font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kc-pv b { font-size: 21px; display: block; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kc-pv b small { font-size: 12px; font-weight: 600; margin-left: 4px; }
+.kc-pv.bad { background: #fef2f2; color: #b91c1c; }
+.kc-bits { display: flex; flex-wrap: wrap; gap: 6px; }
+.kc-bit { border-radius: 8px; padding: 5px 11px; font-size: 13px; background: #f1f5f9; color: #9aa3ad; }
+.kc-bit.on { background: #dbeafe; color: #1d4ed8; font-weight: 600; }
+.kc-bit.on.good { background: #dcfce7; color: #166534; }
+.kc-bit.on.warn { background: #fef3c7; color: #92400e; }
+.kc-bit.on.bad { background: #fee2e2; color: #b91c1c; }
+.kc-ptable { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.kc-ptable th { background: #e8eef5; font-weight: 600; text-align: right; padding: 6px 8px; white-space: nowrap; }
+.kc-ptable td { border-top: 1px solid #edf1f5; text-align: right; padding: 5px 8px; white-space: nowrap; }
+.kc-ptable th.l, .kc-ptable td.l { text-align: left; white-space: normal; }
+.kc-ptable td.c, .kc-ptable th.c { text-align: center; }
+.kc-ptable .on { color: #1d4ed8; font-weight: 700; }
+.kc-ptable .bad { color: #b91c1c; font-weight: 700; }
+.kc-ptable .warn { color: #b45309; font-weight: 700; }
+.kc-ptable .off { color: #c3c9d0; }
+.kc-pscroll { max-height: 46vh; overflow: auto; border-radius: 8px; }
+.kc-svgp { width: 100%; height: auto; display: block; }
+.kc-svgp text { font-family: 'Poppins', Arial, sans-serif; fill: #6b7280; font-size: 12px; }
+.kc-svgp .hv:hover { fill: rgba(37,99,235,.08); }
+.kc-plegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin: 4px 0 2px; }
+.kc-plegend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.kc-rng { display: flex; gap: 6px; margin: 2px 0 6px; }
+.kc-rng label { cursor: pointer; padding: 5px 14px; border-radius: 999px; background: #f1f5f9; font-size: 13px; font-weight: 600; }
+.kc-rngp { display: none; }
+.kc-note { font-size: 12px; margin-top: 8px; }
+.kc-alert { border-radius: 10px; padding: 10px 14px; background: #fee2e2; color: #b91c1c; font-weight: 600; margin-bottom: 10px; }
+.kc-cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 900px) { .kc-cols2 { grid-template-columns: minmax(0, 1fr); } .kc-pop-box { padding: 0 12px 14px; } }
+
+/* Meldungen (Seitenspalte) */
+.kc-msgs { overflow: hidden; }
+.kc-mlist { display: flex; flex-direction: column; gap: calc(6 * var(--u)); min-height: 0; overflow: hidden; }
+.kc-m {
+    display: grid; grid-template-columns: calc(10 * var(--u)) minmax(0, 1fr); gap: calc(1 * var(--u)) calc(8 * var(--u));
+    padding: calc(7 * var(--u)) calc(10 * var(--u)); border-radius: calc(9 * var(--u));
+    background: #f8fafc; font-size: calc(12 * var(--u)); line-height: 1.3;
+}
+.kc-m i { width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-radius: 50%; margin-top: calc(4 * var(--u)); background: #94a3b8; }
+.kc-m.error { background: #fef2f2; } .kc-m.error i { background: #dc2626; }
+.kc-m.warn { background: #fffbeb; } .kc-m.warn i { background: #d97706; }
+.kc-m.info i { background: #2563eb; }
+.kc-m small { grid-column: 2; font-size: calc(11 * var(--u)); opacity: .8; }
+.kc-m b { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.kc-mok { padding: calc(10 * var(--u)); border-radius: calc(9 * var(--u)); background: #f0fdf4; color: #166534; font-weight: 600; font-size: calc(13 * var(--u)); }
+.kc-mlog { border-top: 1px solid #e2e8f0; margin-top: auto; padding-top: calc(8 * var(--u)); font-size: calc(11.5 * var(--u)); overflow: hidden; flex: none; }
+.kc-mlog div { display: grid; grid-template-columns: calc(84 * var(--u)) calc(14 * var(--u)) minmax(0, 1fr); gap: calc(6 * var(--u)); padding: calc(2 * var(--u)) 0; white-space: nowrap; }
+.kc-mlog div span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.kc-mlog .k { color: #dc2626; } .kc-mlog .g { color: #16a34a; }
+</style>
+CSS;
+    }
+
+
+    private static function Hit(string $id, string $title = 'Details anzeigen'): string
+    {
+        return '<label class="kc-hit" for="kc-t-' . $id . '" title="' . self::E($title) . '"></label>';
+    }
+
+
+    private function AddPop(string $id, string $title, string $sub, string $body, string $extra = ''): void
+    {
+        $this->pops[$id] = [$title, $sub, $body, $extra];
+    }
+
+
+    /** [Checkboxen + CSS, Popup-HTML] */
+    private function PopParts(): array
+    {
+        $inputs = '';
+        $rules = '';
+        $html = '';
+
+        foreach ($this->pops as $id => [$title, $sub, $body, $extra]) {
+
+            $inputs .= '<input class="kc-tg" type="checkbox" id="kc-t-' . $id . '">';
+            $rules .= '#kc-t-' . $id . ':checked~#kc-p-' . $id . '{display:flex}';
+
+            $html .= '<div class="kc-pop" id="kc-p-' . $id . '">'
+                . '<label class="kc-pop-bg" for="kc-t-' . $id . '"></label>'
+                . '<div class="kc-pop-box">'
+                . '<div class="kc-pop-head"><div><div class="kc-pop-title">' . self::E($title) . '</div>'
+                    . '<div class="kc-pop-sub">' . $sub . '</div></div>' . $extra
+                    . '<label class="kc-pop-x" for="kc-t-' . $id . '" title="Schließen">×</label></div>'
+                . $body
+                . '</div></div>';
+        }
+
+        $this->pops = [];
+
+        return [$inputs . '<style>' . $rules . '</style>', $html];
+    }
+
+
+    /** Bereichsumschalter (Radio) mit Panels – alles Geschwister im Popup */
+    private static function Ranges(string $group, array $panels, string $default): string
+    {
+        $radios = '';
+        $labels = '';
+        $divs = '';
+        $css = '';
+
+        foreach ($panels as $key => [$label, $content]) {
+            $id = 'kc-r-' . $group . '-' . $key;
+            $radios .= '<input class="kc-tg" type="radio" name="kc-r-' . $group . '" id="' . $id . '"' . ((string)$key === $default ? ' checked' : '') . '>';
+            $labels .= '<label for="' . $id . '">' . self::E($label) . '</label>';
+            $divs .= '<div class="kc-rngp kc-rngp-' . $group . '-' . $key . '">' . $content . '</div>';
+            $css .= '#' . $id . ':checked~.kc-rngp-' . $group . '-' . $key . '{display:block}'
+                . '#' . $id . ':checked~.kc-rng label[for=' . $id . ']{background:#2563eb;color:#fff}';
+        }
+
+        return '<style>' . $css . '</style>' . $radios . '<div class="kc-rng">' . $labels . '</div>' . $divs;
+    }
+
+
+    // ---------- Diagramme für Popups ----------
+
+    /** Verlauf in Zeitfenster zusammenfassen (max. $max Punkte) */
+    private static function Bucket(array $history, int $from, int $to, int $max): array
+    {
+        $pts = array_values(array_filter($history, static function ($h) use ($from, $to) {
+            return isset($h['ts']) && (int)$h['ts'] >= $from && (int)$h['ts'] <= $to;
+        }));
+
+        $n = count($pts);
+
+        if ($n === 0) {
+            return [];
+        }
+
+        $size = max(1, (int)ceil($n / $max));
+        $out = [];
+
+        for ($i = 0; $i < $n; $i += $size) {
+
+            $chunk = array_slice($pts, $i, $size);
+            $b = ['ts' => (int)$chunk[0]['ts'], 't1' => (int)end($chunk)['ts']];
+
+            foreach (['kW', 'flow', 'p', 'load'] as $k) {
+                $vals = [];
+                foreach ($chunk as $h) {
+                    if (isset($h[$k]) && $h[$k] !== null) {
+                        $vals[] = (float)$h[$k];
+                    }
+                }
+                $b[$k] = $vals ? array_sum($vals) / count($vals) : null;
+            }
+
+            $b['spec'] = ($b['kW'] !== null && $b['flow'] !== null && $b['flow'] > 0.05) ? $b['kW'] / $b['flow'] : null;
+            $b['c'] = [];
+            $acc = [];
+
+            foreach ($chunk as $h) {
+                foreach ($h['c'] ?? [] as $hk => $v) {
+                    if (($v[0] ?? null) !== null) {
+                        $acc[$hk][] = (float)$v[0];
+                    }
+                    $b['c'][$hk] = [null, (int)($v[1] ?? self::ST_UNBEK)];
+                }
+            }
+
+            foreach ($acc as $hk => $vals) {
+                $b['c'][$hk][0] = array_sum($vals) / count($vals);
+            }
+
+            $out[] = $b;
+        }
+
+        return $out;
+    }
+
+
+    private static function NiceTicks(float $lo, float $hi, int $count = 5): array
+    {
+        if ($hi - $lo < 1e-9) {
+            $hi = $lo + 1;
+        }
+
+        $raw = ($hi - $lo) / $count;
+        $mag = 10 ** floor(log10($raw));
+        $step = $mag;
+
+        foreach ([1, 2, 2.5, 5, 10] as $m) {
+            if ($m * $mag >= $raw) {
+                $step = $m * $mag;
+                break;
+            }
+        }
+
+        $start = floor($lo / $step) * $step;
+        $end = ceil($hi / $step) * $step;
+        $ticks = [];
+
+        for ($v = $start; $v <= $end + $step / 2; $v += $step) {
+            $ticks[] = round($v, 6);
+        }
+
+        return [$start, $end, $ticks, $step];
+    }
+
+
+    /**
+     * Zeitdiagramm mit Achsen und Hover-Werten (SVG-Titel).
+     * $lines: [[key, Name, Farbe, Einheit, Nachkommastellen, gestrichelt]]
+     * $stack: [[Kompressor-Hash, Name, Farbe]] gestapelte Flächen (Leistung je Kompressor)
+     */
+    private static function TimeChart(array $b, int $from, int $to, array $lines, array $stack = [], array $opt = []): string
+    {
+        $W = 1200;
+        $H = $opt['h'] ?? 220;
+        $x0 = 62;
+        $x1 = $W - 14;
+        $y0 = 12;
+        $y1 = $H - 26;
+
+        if (!$b) {
+            return '<div class="kc-note">Keine Daten im Zeitraum.</div>';
+        }
+
+        $get = static function (array $p, string $key): ?float {
+            if (strpos($key, 'c:') === 0) {
+                return $p['c'][substr($key, 2)][0] ?? null;
+            }
+            return isset($p[$key]) && $p[$key] !== null ? (float)$p[$key] : null;
+        };
+
+        $vals = [];
+
+        foreach ($b as $p) {
+            foreach ($lines as $ln) {
+                $v = $get($p, $ln[0]);
+                if ($v !== null) {
+                    $vals[] = $v;
+                }
+            }
+            if ($stack) {
+                $sum = 0.0;
+                foreach ($stack as $st) {
+                    $sum += (float)($p['c'][$st[0]][0] ?? 0);
+                }
+                $vals[] = $sum;
+            }
+        }
+
+        if (!$vals) {
+            return '<div class="kc-note">Keine gültigen Werte im Zeitraum.</div>';
+        }
+
+        $lo = !empty($opt['zero']) ? min(0.0, min($vals)) : min($vals);
+        $hi = max($vals);
+
+        if (empty($opt['zero'])) {
+            $pad = max(0.02, ($hi - $lo) * 0.08);
+            $lo -= $pad;
+            $hi += $pad;
+        }
+
+        [$lo, $hi, $ticks] = self::NiceTicks($lo, $hi, 4);
+
+        $X = static function (int $ts) use ($from, $to, $x0, $x1): float {
+            return $x0 + ($x1 - $x0) * ($ts - $from) / max(1, $to - $from);
+        };
+        $Y = static function (float $v) use ($lo, $hi, $y0, $y1): float {
+            return $y1 - ($y1 - $y0) * ($v - $lo) / max(1e-9, $hi - $lo);
+        };
+        $f = static function (float $v): string {
+            return number_format($v, 1, '.', '');
+        };
+
+        $dec = $opt['dec'] ?? 1;
+        $svg = '<svg class="kc-svgp" viewBox="0 0 ' . $W . ' ' . $H . '">';
+
+        foreach ($ticks as $t) {
+            $y = $f($Y($t));
+            $svg .= '<line x1="' . $x0 . '" y1="' . $y . '" x2="' . $x1 . '" y2="' . $y . '" stroke="#edf1f5"/>'
+                . '<text x="' . ($x0 - 8) . '" y="' . $y . '" text-anchor="end" dominant-baseline="middle">' . self::N($t, $dec) . '</text>';
+        }
+
+        // Zeitachse
+        $span = $to - $from;
+        $stepX = $span <= 7200 ? 900 : ($span <= 6 * 3600 ? 3600 : ($span <= 12 * 3600 ? 7200 : 3 * 3600));
+        $first = (int)(ceil($from / $stepX) * $stepX);
+
+        for ($t = $first; $t <= $to; $t += $stepX) {
+            $x = $f($X($t));
+            $svg .= '<line x1="' . $x . '" y1="' . $y0 . '" x2="' . $x . '" y2="' . $y1 . '" stroke="#f3f5f8"/>'
+                . '<text x="' . $x . '" y="' . ($H - 8) . '" text-anchor="middle">' . date('H:i', $t) . '</text>';
+        }
+
+        $svg .= '<line x1="' . $x0 . '" y1="' . $y1 . '" x2="' . $x1 . '" y2="' . $y1 . '" stroke="#cbd5e1"/>';
+
+        // gestapelte Flächen
+        if ($stack) {
+            $base = array_fill(0, count($b), 0.0);
+            foreach ($stack as [$hk, $name, $color]) {
+                $top = [];
+                $bot = [];
+                foreach ($b as $i => $p) {
+                    $v = (float)($p['c'][$hk][0] ?? 0);
+                    $top[] = $f($X($p['ts'])) . ',' . $f($Y($base[$i] + $v));
+                    $bot[] = $f($X($p['ts'])) . ',' . $f($Y($base[$i]));
+                    $base[$i] += $v;
+                }
+                $svg .= '<polygon points="' . implode(' ', $top) . ' ' . implode(' ', array_reverse($bot)) . '" fill="' . $color . '" fill-opacity="0.35" stroke="' . $color . '" stroke-width="0.8"/>';
+            }
+        }
+
+        // Linien (bei Lücken unterbrochen)
+        foreach ($lines as $ln) {
+            $seg = [];
+            $prevTs = null;
+            $parts = [];
+            foreach ($b as $p) {
+                $v = $get($p, $ln[0]);
+                if ($v === null || ($prevTs !== null && $p['ts'] - $prevTs > max(300, 3 * ($p['t1'] - $p['ts'] + 60)))) {
+                    if (count($seg) > 1) {
+                        $parts[] = $seg;
+                    }
+                    $seg = [];
+                }
+                if ($v !== null) {
+                    $seg[] = $f($X($p['ts'])) . ',' . $f($Y($v));
+                }
+                $prevTs = $p['ts'];
+            }
+            if (count($seg) > 1) {
+                $parts[] = $seg;
+            }
+            foreach ($parts as $seg) {
+                $svg .= '<polyline points="' . implode(' ', $seg) . '" fill="none" stroke="' . $ln[2] . '" stroke-width="2"'
+                    . (!empty($ln[5]) ? ' stroke-dasharray="5 4"' : '') . ' stroke-linejoin="round"/>';
+            }
+        }
+
+        // Hover-Bereiche mit Werten (nur wenn gewünscht)
+        $n = count($b);
+
+        foreach (($opt['hover'] ?? true) ? $b : [] as $i => $p) {
+
+            $xa = $i === 0 ? $x0 : ($X($b[$i - 1]['ts']) + $X($p['ts'])) / 2;
+            $xb = $i === $n - 1 ? $x1 : ($X($p['ts']) + $X($b[$i + 1]['ts'])) / 2;
+            $tip = date('d.m. H:i', $p['ts']) . ($p['t1'] > $p['ts'] ? '–' . date('H:i', $p['t1']) : '');
+
+            foreach ($lines as $ln) {
+                $v = $get($p, $ln[0]);
+                $tip .= "\n" . $ln[1] . ': ' . ($v === null ? '–' : self::N($v, $ln[4]) . ' ' . $ln[3]);
+            }
+
+            foreach ($opt['extra'] ?? [] as [$k, $name, $unit, $dec]) {
+                $v = $get($p, $k);
+                $tip .= "\n" . $name . ': ' . ($v === null ? '–' : self::N($v, $dec) . ' ' . $unit);
+            }
+
+            foreach ($stack as [$hk, $name]) {
+                $v = $p['c'][$hk][0] ?? null;
+                $st = $p['c'][$hk][1] ?? self::ST_UNBEK;
+                $tip .= "\n" . $name . ': ' . ($v === null ? '–' : self::N($v, 1) . ' kW') . ' · ' . self::STATES[$st][0];
+            }
+
+            $svg .= '<rect class="hv" x="' . $f($xa) . '" y="' . $y0 . '" width="' . $f(max(1, $xb - $xa)) . '" height="' . ($y1 - $y0)
+                . '" fill="transparent"><title>' . self::E($tip) . '</title></rect>';
+        }
+
+        return $svg . '</svg>';
+    }
+
+
+    /** Zustandsband eines Kompressors */
+    private static function StateBar(array $b, string $hk, int $from, int $to): string
+    {
+        $W = 1200;
+        $x0 = 62;
+        $x1 = $W - 14;
+        $svg = '<svg class="kc-svgp" viewBox="0 0 ' . $W . ' 34"><text x="' . ($x0 - 8) . '" y="17" text-anchor="end" dominant-baseline="middle">Zustand</text>';
+        // zusammenhängende Abschnitte gleichen Zustands
+        $runs = [];
+
+        foreach ($b as $p) {
+            $st = $p['c'][$hk][1] ?? self::ST_UNBEK;
+            $end = $p['t1'] + 60;
+            if ($runs && $runs[count($runs) - 1][0] === $st && $p['ts'] - $runs[count($runs) - 1][2] <= 600) {
+                $runs[count($runs) - 1][2] = $end;
+            } else {
+                $runs[] = [$st, $p['ts'], $end];
+            }
+        }
+
+        foreach ($runs as [$st, $ta, $tb]) {
+            $xa = $x0 + ($x1 - $x0) * ($ta - $from) / max(1, $to - $from);
+            $xb = $x0 + ($x1 - $x0) * (min($to, $tb) - $from) / max(1, $to - $from);
+            $svg .= '<rect x="' . number_format($xa, 1, '.', '') . '" y="4" width="' . number_format(max(0.5, $xb - $xa), 1, '.', '')
+                . '" height="24" fill="' . self::STATES[$st][2] . '"><title>' . self::E(date('H:i', $ta) . '–' . date('H:i', min($to, $tb)) . ' ' . self::STATES[$st][0]
+                . ' (' . self::Dur($tb - $ta) . ')') . '</title></rect>';
+        }
+
+        return $svg . '</svg>';
+    }
+
+
+    private static function Stats(array $b, array $keys): string
+    {
+        $h = '<table class="kc-ptable"><thead><tr><th class="l">Größe</th><th>Minimum</th><th>Mittel</th><th>Maximum</th></tr></thead><tbody>';
+
+        foreach ($keys as [$k, $name, $unit, $dec]) {
+            $v = array_values(array_filter(array_column($b, $k), static function ($x) {
+                return $x !== null;
+            }));
+            $h .= '<tr><td class="l">' . self::E($name) . '</td>'
+                . '<td>' . ($v ? self::N(min($v), $dec) . ' ' . $unit : '–') . '</td>'
+                . '<td>' . ($v ? self::N(array_sum($v) / count($v), $dec) . ' ' . $unit : '–') . '</td>'
+                . '<td>' . ($v ? self::N(max($v), $dec) . ' ' . $unit : '–') . '</td></tr>';
+        }
+
+        return $h . '</tbody></table>';
+    }
+
+
+    private const PALETTE = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#0d9488', '#dc2626', '#0891b2', '#65a30d',
+        '#c026d3', '#ea580c', '#4f46e5', '#059669', '#b45309', '#7c3aed', '#0284c7', '#be123c'];
+
+
+    // ---------- Inhalte der Popups ----------
+
+    private function PopChart(array $history, array $live, int $now): void
+    {
+        $stack = [];
+        $i = 0;
+
+        foreach ($live as $key => $l) {
+            $stack[] = [self::H($key), $l['name'], self::PALETTE[$i++ % 16]];
+        }
+
+        $legend = '<div class="kc-plegend"><span><i style="background:#111827"></i>Leistung Station</span>';
+        foreach ($stack as [, $name, $color]) {
+            $legend .= '<span><i style="background:' . $color . '"></i>' . self::E($name) . '</span>';
+        }
+        $legend .= '</div>';
+
+        $panels = [];
+
+        foreach (['1' => 1, '8' => 8, '24' => 24] as $key => $h) {
+
+            $from = $now - $h * 3600;
+            $b = self::Bucket($history, $from, $now, $h === 1 ? 60 : 160);
+            $noHover = ['hover' => false];
+
+            $c = '<div class="kc-psec">Leistung <span>kW · Fläche = Kompressoren gestapelt</span></div>' . $legend
+                . self::TimeChart($b, $from, $now, [['kW', 'Station', '#111827', 'kW', 1, false]], $stack, ['zero' => true, 'h' => 250, 'dec' => 0,
+                    'extra' => [['flow', 'Liefermenge', 'm³/min', 2], ['p', 'Netzdruck', 'bar', 2], ['spec', 'spez. Leistung', 'kW/(m³/min)', 2], ['load', 'in Last', '', 1]]])
+                . '<div class="kc-psec">Liefermenge <span>m³/min</span></div>'
+                . self::TimeChart($b, $from, $now, [['flow', 'Liefermenge', '#0d9488', 'm³/min', 2, false]], [], ['zero' => true, 'h' => 170, 'dec' => 1] + $noHover)
+                . '<div class="kc-psec">Netzdruck <span>bar</span></div>'
+                . self::TimeChart($b, $from, $now, [['p', 'Netzdruck', '#d97706', 'bar', 2, false]], [], ['h' => 170, 'dec' => 2] + $noHover)
+                . '<div class="kc-cols2"><div>'
+                    . '<div class="kc-psec">Spezifische Leistung <span>kW/(m³/min)</span></div>'
+                    . self::TimeChart($b, $from, $now, [['spec', 'spez. Leistung', '#9333ea', 'kW/(m³/min)', 2, false]], [], ['h' => 200, 'dec' => 1] + $noHover)
+                . '</div><div>'
+                    . '<div class="kc-psec">Kompressoren in Last</div>'
+                    . self::TimeChart($b, $from, $now, [['load', 'in Last', '#16a34a', '', 1, false]], [], ['zero' => true, 'h' => 200, 'dec' => 0] + $noHover)
+                . '</div></div>'
+                . '<div class="kc-psec">Kennwerte im Zeitraum</div>'
+                . self::Stats($b, [['kW', 'Leistung Station', 'kW', 1], ['flow', 'Liefermenge', 'm³/min', 2],
+                    ['p', 'Netzdruck', 'bar', 2], ['spec', 'spez. Leistung', 'kW/(m³/min)', 2], ['load', 'Kompressoren in Last', '', 1]]);
+
+            $panels[$key] = [$h . ' h', $c];
+            unset($noHover);
+        }
+
+        $this->AddPop('chart', 'Verlauf Station', 'Maus über das Leistungsdiagramm = alle Werte zum Zeitpunkt · Verlauf: 1 Punkt je Minute, 24 h gespeichert',
+            self::Ranges('chart', $panels, '8'));
+    }
+
+
+    private function PopMessages(array $alarms): void
+    {
+        $sev = ['error' => ['Störung', 'bad'], 'warn' => ['Warnung', 'warn'], 'info' => ['Hinweis', 'on']];
+        $now = $this->Now();
+
+        $h = '<div class="kc-psec">Aktive Meldungen <span>' . count($alarms['active']) . '</span></div>';
+
+        if ($alarms['active']) {
+            $h .= '<table class="kc-ptable"><thead><tr><th class="l">Art</th><th class="l">Meldung</th><th>seit</th><th>Dauer</th></tr></thead><tbody>';
+            foreach ($alarms['active'] as $a) {
+                $h .= '<tr><td class="l ' . $sev[$a['sev']][1] . '">' . $sev[$a['sev']][0] . '</td>'
+                    . '<td class="l">' . self::E($a['text']) . '</td>'
+                    . '<td>' . date('d.m. H:i', $a['since']) . '</td><td>' . self::Dur($now - $a['since']) . '</td></tr>';
+            }
+            $h .= '</tbody></table>';
+        } else {
+            $h .= '<div class="kc-mok" style="font-size:14px;padding:10px">Keine aktiven Meldungen</div>';
+        }
+
+        $h .= '<div class="kc-psec">Meldungsprotokoll <span>kommt / geht · letzte ' . min(300, count($alarms['log'])) . ' Einträge</span></div>'
+            . '<div class="kc-pscroll"><table class="kc-ptable"><thead><tr><th class="l">Zeit</th><th class="l"></th><th class="l">Art</th>'
+            . '<th class="l">Meldung</th><th>Dauer</th></tr></thead><tbody>';
+
+        foreach (array_reverse($alarms['log']) as [$ts, $in, $sv, $text, $dur]) {
+            $h .= '<tr><td class="l">' . date('d.m.y H:i:s', $ts) . '</td>'
+                . '<td class="l ' . ($in ? 'bad' : 'on') . '">' . ($in ? 'kommt' : 'geht') . '</td>'
+                . '<td class="l ' . $sev[$sv][1] . '">' . $sev[$sv][0] . '</td>'
+                . '<td class="l">' . self::E($text) . '</td><td>' . ($in ? '' : self::Dur((int)$dur)) . '</td></tr>';
+        }
+
+        if (!$alarms['log']) {
+            $h .= '<tr><td class="l" colspan="5">Noch keine Einträge.</td></tr>';
+        }
+
+        $h .= '</tbody></table></div><div class="kc-note">Störungen werden zusätzlich im Symcon-Meldungsprotokoll eingetragen. '
+            . 'Variablen „Störung aktiv“, „Anzahl Störungen/Warnungen“ und „Aktive Meldungen“ eignen sich für Benachrichtigungen.</div>';
+
+        $this->AddPop('msgs', 'Meldungen', 'Störungen, Warnungen und Hinweise aus SAM-Statusworten und Datenprüfung', $h);
+    }
+
+
+    private static function BitTag(string $text, bool $on, string $cls = ''): string
+    {
+        return '<span class="kc-bit' . ($on ? ' on ' . $cls : '') . '">' . ($on ? '● ' : '○ ') . self::E($text) . '</span>';
+    }
+
+
+    private function PopStation(array $d): void
+    {
+        $s = $d['s'];
+        $live = $d['live'];
+        $w = $s['status'];
+        $pv = static function (string $label, string $value, string $unit = '', bool $bad = false): string {
+            return '<div class="kc-pv' . ($bad ? ' bad' : '') . '"><span>' . self::E($label) . '</span><b>' . self::E($value)
+                . ($unit !== '' && $value !== '–' ? '<small>' . self::E($unit) . '</small>' : '') . '</b></div>';
+        };
+
+        $h = $d['paBad']
+            ? '<div class="kc-alert">PA-Nummer ' . (int)round($s['pa']) . ' statt 0: Der SAM sendet das Prozessabbild eines einzelnen Kompressors/Trockners. '
+                . 'Alle SAM-Werte werden verworfen, bis die Vorgabe PA-Nummer (Holding-Register 40010, ID 9) wieder 0 ist.</div>'
+            : '';
+
+        $h .= '<div class="kc-psec">Messwerte SAM 4.0 <span>Prozessabbild Tabelle 1_1 / 1_2</span></div><div class="kc-pgrid">'
+            . $pv('Netzdruck · ID 46', self::O($s['p'], 3), 'bar')
+            . $pv('PA-Nummer · ID 47', $s['pa'] === null ? '–' : (string)(int)round($s['pa']), '', $d['paBad'])
+            . $pv('Liefervolumenstrom · ID 48', self::O($s['flow'], 3), 'm³/min')
+            . $pv('El. Leistung · ID 50', self::O($s['kW'], 2), 'kW')
+            . $pv('Gesamtliefervolumen · ID 52', self::O($s['vol'], 0), 'm³')
+            . $pv('El. Gesamtarbeit · ID 54', self::O($s['meter'], 0), 'kWh')
+            . $pv('Spez. Leistung aktuell · ID 56', self::O($s['spec'], 3), 'kW/(m³/min)')
+            . $pv('Spez. Leistung seit Reset · ID 57', self::O($s['specReset'], 3), 'kW/(m³/min)')
+            . $pv('≙ spez. Energie aktuell', self::O($d['specNow'] !== null ? $d['specNow'] / 60 : null, 4), 'kWh/m³')
+            . $pv('Volumenstrom Messung', self::O($s['xflow'], 2), 'm³/min')
+            . $pv('Umgebungstemperatur', self::O($s['amb'], 1), '°C')
+            . $pv('Netzdruck Schicht Ø', self::O($d['sS']['pAvg'], 2), 'bar')
+            . '</div>';
+
+        $h .= '<div class="kc-psec">Stationsstatus · ID 59 <span>' . ($w === null ? 'kein Wert' : sprintf('Wort 0x%04X', $w)) . '</span></div><div class="kc-bits">';
+        foreach ([[11, 'Automatikbetrieb', 'good'], [10, 'Handbetrieb', 'warn'], [9, 'Station AUS', ''], [12, 'Zeitsteuerung', ''],
+                  [13, 'Fernbetrieb', ''], [5, 'Sammelstörung', 'bad'], [6, 'Sammelwartung', 'warn'], [7, 'Komm.-Störung Leittechnik', 'bad']] as [$bit, $txt, $cls]) {
+            $h .= self::BitTag($txt, $w !== null && self::Bit($w, $bit), $cls);
+        }
+        $h .= '</div>';
+
+        // Kommunikation K1–K16
+        $names = [];
+        foreach ($live as $l) {
+            if ($l['commNo'] > 0) {
+                $names[$l['commNo']] = $l['name'];
+            }
+        }
+
+        $cw = $s['comm'];
+        $h .= '<div class="kc-psec">Kommunikationsstörung Kompressoren · ID 58 <span>' . ($cw === null ? 'kein Wert' : sprintf('Wort 0x%04X', $cw)) . '</span></div><div class="kc-bits">';
+        for ($k = 1; $k <= 16; $k++) {
+            $bit = $k <= 8 ? 7 + $k : $k - 9;
+            $h .= self::BitTag('C' . $k . (isset($names[$k]) ? ' · ' . $names[$k] : ''), $cw !== null && self::Bit($cw, $bit), 'bad');
+        }
+        $h .= '</div>';
+
+        // Statusbits aller Kompressoren
+        $h .= '<div class="kc-psec">Statusbits Kompressoren <span>Statusbyte je Kompressor (ungerade = High-Byte)</span></div>'
+            . '<table class="kc-ptable"><thead><tr><th class="l">Kompressor</th><th>Wort</th><th class="c">EIN</th><th class="c">Fern</th>'
+            . '<th class="c">Motor</th><th class="c">Last</th><th class="c">Leerlauf</th><th class="c">Störung</th><th class="c">Warnung</th>'
+            . '<th class="c">Wartung</th><th class="c">Komm.</th><th class="l">Zustand</th><th>Leistung</th><th>Liefermenge</th><th>VET</th><th>Drehzahl</th></tr></thead><tbody>';
+
+        foreach ($live as $l) {
+            $by = $l['byte'];
+            $cell = static function (?int $byte, int $bit, string $cls = 'on'): string {
+                if ($byte === null) {
+                    return '<td class="c off">–</td>';
+                }
+                return self::Bit($byte, $bit) ? '<td class="c ' . $cls . '">●</td>' : '<td class="c off">○</td>';
+            };
+            $h .= '<tr><td class="l"><strong>' . self::E($l['name']) . '</strong></td>'
+                . '<td>' . ($l['word'] === null ? '–' : sprintf('0x%04X', $l['word'])) . '</td>'
+                . $cell($by, 0) . $cell($by, 1) . $cell($by, 2) . $cell($by, 3) . $cell($by, 4)
+                . $cell($by, 5, 'bad') . $cell($by, 6, 'warn') . $cell($by, 7, 'warn')
+                . '<td class="c ' . ($l['comm'] ? 'bad">●' : 'off">○') . '</td>'
+                . '<td class="l">' . self::E(self::STATES[$l['state']][0]) . '</td>'
+                . '<td>' . self::O($l['kW'], 1, 'kW') . '</td><td>' . self::O($l['flow'], 2, 'm³/min') . '</td>'
+                . '<td>' . self::O($l['vet'], 1, '°C') . '</td><td>' . self::O($l['rpm'], 0, 'rpm') . '</td></tr>';
+        }
+        $h .= '</tbody></table>';
+
+        // Trockner
+        if ($d['dryers']) {
+            $h .= '<div class="kc-psec">Trockner · ID 42–45 / 97–100</div><table class="kc-ptable"><thead><tr><th class="l">Trockner</th>'
+                . '<th class="c">Störung</th><th class="c">betriebsbereit</th><th class="c">Warnung</th><th class="c">Taupunkt hoch</th>'
+                . '<th class="c">Kältekompr. läuft</th><th class="c">Eco-Drain</th><th class="c">DHS Störung</th><th class="c">DHS ZU</th></tr></thead><tbody>';
+            foreach ($d['dryers'] as $dr) {
+                $h .= '<tr><td class="l"><strong>' . self::E($dr['name']) . '</strong></td>';
+                foreach ([[0, 'bad'], [1, 'on'], [2, 'warn'], [3, 'bad'], [4, 'on'], [5, 'on'], [6, 'bad'], [7, 'on']] as [$bit, $cls]) {
+                    $h .= self::Bit($dr['byte'], $bit) ? '<td class="c ' . $cls . '">●</td>' : '<td class="c off">○</td>';
+                }
+                $h .= '</tr>';
+            }
+            $h .= '</tbody></table>';
+        }
+
+        // Diagnose
+        $h .= '<div class="kc-psec">Datenpunkte (Diagnose) <span>alle zugeordneten Symcon-Variablen</span></div>'
+            . '<div class="kc-pscroll"><table class="kc-ptable"><thead><tr><th class="l">Datenpunkt</th><th>Variable</th><th>Rohwert</th>'
+            . '<th>aktualisiert vor</th><th class="l">Status</th></tr></thead><tbody>';
+
+        foreach ($d['diag'] as $g) {
+            $v = $g['value'];
+            $val = $v === null ? '–' : (is_bool($v) ? ($v ? 'true' : 'false') : (is_numeric($v) ? self::N((float)$v, fmod((float)$v, 1.0) == 0.0 ? 0 : 3) : (string)$v));
+            $cls = $g['state'] === 'OK' ? '' : (in_array($g['state'], ['veraltet', 'fehlt', 'verworfen (PA ≠ 0)'], true) ? 'bad' : 'warn');
+            $h .= '<tr><td class="l">' . self::E($g['label']) . '</td><td>#' . $g['id'] . '</td><td>' . self::E($val) . '</td>'
+                . '<td>' . ($g['age'] === null ? '–' : self::Dur((int)$g['age']) . ($g['age'] < 60 ? ' (' . $g['age'] . ' s)' : '')) . '</td>'
+                . '<td class="l ' . $cls . '">' . self::E($g['state']) . '</td></tr>';
+        }
+
+        $h .= '</tbody></table></div>';
+
+        $this->AddPop('station', 'Station · SIGMA AIR MANAGER 4.0', 'Alle Datenpunkte der Modbus-Vorlage mit Statusbits und Diagnose', $h);
+    }
+
+
+    private function PopCompressor(string $id, string $key, array $l, array $shift, array $month, array $history, array $alarms, float $price, int $now): void
+    {
+        $info = self::STATES[$l['state']];
+        $by = $l['byte'];
+        $hk = self::H($key);
+
+        $h = '<div class="kc-psec">Statusbits <span>' . ($l['word'] === null ? 'kein Statuswort'
+            : sprintf('Wort 0x%04X · %s-Byte 0x%02X', $l['word'], $l['high'] ? 'High' : 'Low', (int)$by)) . '</span></div><div class="kc-bits">';
+
+        foreach ([[0, 'Kompressor EIN', 'good'], [1, 'EIN + Fernbetrieb', ''], [2, 'Motor läuft', ''], [3, 'Lastlauf', 'good'],
+                  [4, 'Leerlauf', 'warn'], [5, 'Sammelstörung', 'bad'], [6, 'Sammelwarnung', 'warn'], [7, 'Sammelwartung', 'warn']] as [$bit, $txt, $cls]) {
+            $h .= self::BitTag($txt, $by !== null && self::Bit($by, $bit), $cls);
+        }
+        $h .= self::BitTag('Kommunikationsstörung', $l['comm'], 'bad') . '</div>';
+
+        $spec = ($l['kW'] !== null && $l['flow'] !== null && $l['flow'] > 0.05) ? $l['kW'] / $l['flow'] : null;
+
+        $h .= '<div class="kc-psec">Messwerte</div><div class="kc-pgrid">';
+        foreach ([['Leistung', self::O($l['kW'], 1), 'kW'], ['Anteil Nennleistung', self::O($l['kW'] !== null && $l['rated'] > 0 ? 100 * $l['kW'] / $l['rated'] : null, 0), '%'],
+                  ['Liefermenge', self::O($l['flow'], 2), 'm³/min'], ['Spez. Leistung', self::O($spec, 2), 'kW/(m³/min)'],
+                  ['VET', self::O($l['vet'], 1), '°C'], ['Drehzahl', self::O($l['rpm'], 0), 'rpm'],
+                  ['Energiezähler', self::O($l['meter'], 1), 'kWh'], ['Nennleistung', self::O($l['rated'] > 0 ? $l['rated'] : null, 1), 'kW']] as [$lb, $v, $u]) {
+            $h .= '<div class="kc-pv"><span>' . self::E($lb) . '</span><b>' . self::E($v) . ($v !== '–' ? '<small>' . $u . '</small>' : '') . '</b></div>';
+        }
+        $h .= '</div>';
+
+        $from = $now - 86400;
+        $b = self::Bucket($history, $from, $now, 144);
+
+        $h .= '<div class="kc-psec">Leistung und Zustand · 24 h <span>Maus = Werte</span></div>'
+            . self::TimeChart($b, $from, $now, [['c:' . $hk, 'Leistung', self::PALETTE[0], 'kW', 1, false]], [], ['zero' => true, 'h' => 230, 'dec' => 0])
+            . self::StateBar($b, $hk, $from, $now)
+            . '<div class="kc-plegend">';
+        foreach ([3, 2, 1, 0, 4, 5] as $i) {
+            $h .= '<span><i style="background:' . self::STATES[$i][2] . ';height:10px"></i>' . self::STATES[$i][0] . '</span>';
+        }
+        $h .= '</div>';
+
+        $cs = self::CompStats($shift['c'][$key] ?? null);
+        $cm = self::CompStats($month['c'][$key] ?? null);
+        $row = static function (string $label, array $vals): string {
+            return '<tr><td class="l">' . self::E($label) . '</td><td>' . $vals[0] . '</td><td>' . $vals[1] . '</td></tr>';
+        };
+        $hrs = static function (array $c, int $st): string {
+            return self::N((int)($c['t'][$st] ?? 0) / 3600, 2) . ' h';
+        };
+
+        $h .= '<div class="kc-cols2"><div><div class="kc-psec">Kennzahlen</div><table class="kc-ptable"><thead><tr><th class="l"></th><th>Schicht</th><th>'
+            . self::E(self::MonthLabel((int)$month['start'])) . '</th></tr></thead><tbody>'
+            . $row('Energie', [self::O($cs['kwh'], 1, 'kWh'), self::O($cm['kwh'], 0, 'kWh')])
+            . $row('Kosten', [self::O($cs['kwh'] * $price, 2, '€'), self::O($cm['kwh'] * $price, 0, '€')])
+            . $row('Leerlaufenergie', [self::O($cs['kwhLeer'], 1, 'kWh') . ' · ' . self::O($cs['idlePct'], 0, '%'), self::O($cm['kwhLeer'], 0, 'kWh') . ' · ' . self::O($cm['idlePct'], 0, '%')])
+            . $row('Last', [$hrs($cs, 3), $hrs($cm, 3)])
+            . $row('Leerlauf', [$hrs($cs, 2), $hrs($cm, 2)])
+            . $row('Bereit (Motor aus)', [$hrs($cs, 1), $hrs($cm, 1)])
+            . $row('AUS', [$hrs($cs, 0), $hrs($cm, 0)])
+            . $row('Störung / Komm.', [$hrs($cs, 4) . ' / ' . $hrs($cs, 5), $hrs($cm, 4) . ' / ' . $hrs($cm, 5)])
+            . $row('Lastanteil', [self::O($cs['loadPct'], 1, '%'), self::O($cm['loadPct'], 1, '%')])
+            . $row('Motorstarts', [(string)$cs['starts'], (string)$cm['starts']])
+            . $row('Lastspiele', [(string)$cs['cycles'], (string)$cm['cycles']])
+            . $row('Liefermenge', [self::O($cs['m3'] > 0 ? $cs['m3'] : null, 0, 'm³'), self::O($cm['m3'] > 0 ? $cm['m3'] : null, 0, 'm³')])
+            . $row('Spez. Energie', [self::O($cs['spec'], 4, 'kWh/m³'), self::O($cm['spec'], 4, 'kWh/m³')])
+            . '</tbody></table></div><div><div class="kc-psec">Meldungen</div>';
+
+        $rows = '';
+        foreach ($alarms['active'] as $a) {
+            if (($a['src'] ?? '') === 'c:' . $key) {
+                $rows .= '<tr><td class="l ' . ['error' => 'bad', 'warn' => 'warn', 'info' => 'on'][$a['sev']] . '">aktiv</td><td class="l">'
+                    . self::E($a['text']) . '</td><td>seit ' . date('d.m. H:i', $a['since']) . '</td></tr>';
+            }
+        }
+        $n = 0;
+        foreach (array_reverse($alarms['log']) as [$ts, $in, $sv, $text, $dur, $src]) {
+            if (($src ?? '') === 'c:' . $key && $n++ < 12) {
+                $rows .= '<tr><td class="l ' . ($in ? 'bad' : 'on') . '">' . ($in ? 'kommt' : 'geht') . '</td><td class="l">' . self::E($text)
+                    . '</td><td>' . date('d.m. H:i', $ts) . '</td></tr>';
+            }
+        }
+
+        $h .= ($rows !== '' ? '<table class="kc-ptable"><tbody>' . $rows . '</tbody></table>' : '<div class="kc-mok" style="font-size:14px;padding:10px">Keine Meldungen</div>')
+            . '</div></div>';
+
+        $this->AddPop($id, $l['name'], '<span class="kc-pill ' . $info[1] . '">' . self::E($info[0]) . '</span>', $h);
+    }
+
+
+    /** Meldungsspalte im Dashboard */
+    private static function MsgCard(array $alarms, int $now): string
+    {
+        $c = $alarms['count'];
+        $h = '<section class="kc-card kc-msgs">' . self::Hit('msgs', 'Meldungsprotokoll öffnen')
+            . '<div class="kc-h">Meldungen <span>' . $c['error'] . ' Störung' . ($c['error'] === 1 ? '' : 'en') . ' · '
+            . $c['warn'] . ' Warnung' . ($c['warn'] === 1 ? '' : 'en') . ' · ' . $c['info'] . ' Hinweis' . ($c['info'] === 1 ? '' : 'e')
+            . '<span class="kc-zoom">⤢</span></span></div><div class="kc-mlist">';
+
+        if (!$alarms['active']) {
+            $h .= '<div class="kc-mok">✓ Keine aktiven Meldungen</div>';
+        }
+
+        foreach (array_slice($alarms['active'], 0, 9) as $a) {
+            $h .= '<div class="kc-m ' . $a['sev'] . '"><i></i><b>' . self::E($a['text']) . '</b><small>seit '
+                . date('d.m. H:i', $a['since']) . ' · ' . self::Dur($now - $a['since']) . '</small></div>';
+        }
+
+        if (count($alarms['active']) > 9) {
+            $h .= '<div class="kc-m"><i></i><b>+ ' . (count($alarms['active']) - 9) . ' weitere</b></div>';
+        }
+
+        $h .= '</div><div class="kc-mlog">';
+
+        foreach (array_slice(array_reverse($alarms['log']), 0, 6) as [$ts, $in, $sv, $text]) {
+            $h .= '<div><span>' . date('d.m. H:i', $ts) . '</span><span class="' . ($in ? 'k' : 'g') . '">' . ($in ? '▲' : '▼') . '</span><span>'
+                . self::E($text) . '</span></div>';
+        }
+
+        return $h . '</div></section>';
+    }
+
+
+    // ---------- EnPI: große Diagramme ----------
+
+    private function ScatterBig(array $ev, ?array $bl): string
+    {
+        $pts = array_values(array_filter($ev, static function ($e) {
+            return !empty($e['valid']) && $e['m3'] > 0;
+        }));
+
+        if (count($pts) < 2) {
+            return '<div class="kc-note">Zu wenige gültige Tage.</div>';
+        }
+
+        $W = 1200;
+        $H = 560;
+        $x0 = 78;
+        $x1 = $W - 20;
+        $y0 = 16;
+        $y1 = $H - 44;
+
+        [$xl, $xh, $xt] = self::NiceTicks(0, max(array_column($pts, 'm3')) * 1.03, 6);
+        [$yl, $yh, $yt] = self::NiceTicks(0, max(array_column($pts, 'kwh')) * 1.05, 5);
+
+        $X = static function (float $v) use ($xl, $xh, $x0, $x1) {
+            return $x0 + ($x1 - $x0) * ($v - $xl) / max(1e-9, $xh - $xl);
+        };
+        $Y = static function (float $v) use ($yl, $yh, $y0, $y1) {
+            return $y1 - ($y1 - $y0) * ($v - $yl) / max(1e-9, $yh - $yl);
+        };
+        $f = static function (float $v): string {
+            return number_format($v, 1, '.', '');
+        };
+
+        $svg = '<svg class="kc-svgp" viewBox="0 0 ' . $W . ' ' . $H . '">';
+
+        foreach ($yt as $t) {
+            $svg .= '<line x1="' . $x0 . '" y1="' . $f($Y($t)) . '" x2="' . $x1 . '" y2="' . $f($Y($t)) . '" stroke="#edf1f5"/>'
+                . '<text x="' . ($x0 - 8) . '" y="' . $f($Y($t)) . '" text-anchor="end" dominant-baseline="middle">' . self::N($t) . '</text>';
+        }
+
+        foreach ($xt as $t) {
+            $svg .= '<line x1="' . $f($X($t)) . '" y1="' . $y0 . '" x2="' . $f($X($t)) . '" y2="' . $y1 . '" stroke="#f3f5f8"/>'
+                . '<text x="' . $f($X($t)) . '" y="' . ($y1 + 18) . '" text-anchor="middle">' . self::N($t) . '</text>';
+        }
+
+        $svg .= '<text x="' . (($x0 + $x1) / 2) . '" y="' . ($H - 6) . '" text-anchor="middle">Liefermenge V in m³/Tag</text>'
+            . '<text x="14" y="' . (($y0 + $y1) / 2) . '" text-anchor="middle" transform="rotate(-90 14 ' . (($y0 + $y1) / 2) . ')">Energie E in kWh/Tag</text>';
+
+        if ($bl !== null) {
+            $line = [];
+            foreach ([$xl, $xh] as $v) {
+                $e = self::Predict($bl, ['m3' => $v, 'amb' => $bl['mean']['T'] ?? null, 'p' => $bl['mean']['p'] ?? null]);
+                if ($e !== null) {
+                    $line[] = $f($X($v)) . ',' . $f($Y(max($yl, min($yh, $e))));
+                }
+            }
+            if (count($line) === 2) {
+                $svg .= '<polyline points="' . implode(' ', $line) . '" stroke="#54575A" stroke-width="2" fill="none"/>';
+            }
+        }
+
+        $wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+        $col = ['pre' => '#cbd5e1', 'base' => '#93c5fd', 'report' => '#16a34a'];
+
+        foreach (['pre', 'base', 'report'] as $phase) {
+            foreach ($pts as $e) {
+                if ($e['phase'] !== $phase) {
+                    continue;
+                }
+                $c = $phase === 'report' && $e['idx'] !== null && $e['idx'] > 1.0 ? '#dc2626' : $col[$phase];
+                $tip = $wd[(int)date('w', strtotime($e['d']))] . ' ' . date('d.m.Y', strtotime($e['d']))
+                    . "\nV = " . self::N($e['m3'], 0) . ' m³ · E = ' . self::N($e['kwh'], 0) . ' kWh'
+                    . "\nkWh/m³ = " . self::O($e['spec'], 4)
+                    . ($e['exp'] !== null ? "\nE erwartet = " . self::N($e['exp'], 0) . ' kWh · Index ' . self::N($e['idx'], 3) : '');
+                $svg .= '<circle cx="' . $f($X($e['m3'])) . '" cy="' . $f($Y($e['kwh'])) . '" r="6" fill="' . $c . '" fill-opacity="0.8" stroke="#fff">'
+                    . '<title>' . self::E($tip) . '</title></circle>';
+            }
+        }
+
+        return $svg . '</svg><div class="kc-plegend"><span><i style="background:#93c5fd"></i>EnB-Zeitraum</span>'
+            . '<span><i style="background:#16a34a"></i>Berichtszeitraum, besser als EnB</span><span><i style="background:#dc2626"></i>Berichtszeitraum, schlechter als EnB</span>'
+            . '<span><i style="background:#cbd5e1"></i>vor EnB</span><span><i style="background:#54575A"></i>EnB-Modell ' . self::E(self::ModelFormula($bl)) . '</span></div>'
+            . '<div class="kc-note">Punkt anfahren = Tageswerte. Punkte unterhalb der Modelllinie = weniger Energie als nach EnB erwartet.</div>';
+    }
+
+
+    private static function CusumBig(array $ev, array $series, float $price): string
+    {
+        if (count($series) < 2) {
+            return '<div class="kc-note">Die CUSUM-Kurve beginnt mit dem ersten bewerteten Tag nach Ende des EnB-Zeitraums.</div>';
+        }
+
+        $W = 1200;
+        $H = 460;
+        $x0 = 78;
+        $x1 = $W - 20;
+        $y0 = 16;
+        $y1 = $H - 36;
+        $vals = array_column($series, 1);
+        [$lo, $hi, $ticks] = self::NiceTicks(min(0.0, min($vals)), max(0.0, max($vals)), 5);
+        $n = count($series);
+
+        $X = static function (int $i) use ($n, $x0, $x1) {
+            return $x0 + ($x1 - $x0) * $i / max(1, $n - 1);
+        };
+        $Y = static function (float $v) use ($lo, $hi, $y0, $y1) {
+            return $y1 - ($y1 - $y0) * ($v - $lo) / max(1e-9, $hi - $lo);
+        };
+        $f = static function (float $v): string {
+            return number_format($v, 1, '.', '');
+        };
+
+        $svg = '<svg class="kc-svgp" viewBox="0 0 ' . $W . ' ' . $H . '">';
+
+        foreach ($ticks as $t) {
+            $svg .= '<line x1="' . $x0 . '" y1="' . $f($Y($t)) . '" x2="' . $x1 . '" y2="' . $f($Y($t)) . '" stroke="' . ($t == 0 ? '#94a3b8' : '#edf1f5') . '"/>'
+                . '<text x="' . ($x0 - 8) . '" y="' . $f($Y($t)) . '" text-anchor="end" dominant-baseline="middle">' . self::N($t) . '</text>';
+        }
+
+        $every = max(1, (int)ceil($n / 12));
+        $pts = [];
+
+        foreach ($series as $i => [$d, $v]) {
+            $pts[] = $f($X($i)) . ',' . $f($Y($v));
+            if ($i % $every === 0 || $i === $n - 1) {
+                $svg .= '<text x="' . $f($X($i)) . '" y="' . ($H - 12) . '" text-anchor="middle">' . date('d.m.', strtotime($d)) . '</text>';
+            }
+        }
+
+        $svg .= '<polyline points="' . implode(' ', $pts) . '" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linejoin="round"/>';
+
+        foreach ($series as $i => [$d, $v]) {
+            $day = $ev[$d] ?? null;
+            $tip = date('d.m.Y', strtotime($d)) . "\nTag: " . self::O($day['sav'] ?? null, 0) . ' kWh (Index ' . self::O($day['idx'] ?? null, 3) . ')'
+                . "\nkumuliert: " . self::N($v, 0) . ' kWh · ' . self::N($v * $price, 0) . ' €';
+            $svg .= '<circle cx="' . $f($X($i)) . '" cy="' . $f($Y($v)) . '" r="5" fill="' . (($day['sav'] ?? 0) >= 0 ? '#16a34a' : '#dc2626') . '" stroke="#fff">'
+                . '<title>' . self::E($tip) . '</title></circle>';
+        }
+
+        return $svg . '</svg><div class="kc-note">Steigende Kurve = Einsparung gegenüber der normalisierten EnB, fallende = Mehrverbrauch. '
+            . 'Knicke zeigen den Zeitpunkt von Veränderungen (Maßnahmen, Leckagen, Fehlbedienung). Punkt anfahren = Tageswerte.</div>';
+    }
+
 }
