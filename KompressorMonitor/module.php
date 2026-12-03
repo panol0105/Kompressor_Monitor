@@ -3926,6 +3926,7 @@ CSS;
         $this->pops = [];
         $this->AddPop('scatter', 'Energie über Liefermenge je Tag', 'EnB-Modell ' . self::E(self::ModelFormula($bl)), $this->ScatterBig($ev, $bl));
         $this->AddPop('cusum', 'CUSUM · kumulierte Einsparung seit EnB', $bl ? self::E($bl['id']) : 'keine EnB', self::CusumBig($ev, $cusum, $price));
+        $this->AddPop('info', 'So funktioniert der EnPI', 'Leicht verständlich erklärt · mit deinem aktuellen Stand', $this->EnPIInfo($ev, $bl, $cusum));
         [$popInputs, $popHtml] = $this->PopParts();
 
         $css = self::BaseCss() . self::PopCss() . <<<'CSS'
@@ -3977,7 +3978,7 @@ CSS;
             . '<div class="kc-title">' . self::E($this->ReadPropertyString('Title')) . ' · EnPI</div>'
             . '<div class="kc-shiftinfo">ISO 50001 / ISO 50006 · EnPI-Grenze Druckluftstation · Bezug Produktionstag</div>'
             . '<div class="kc-right"><span class="kc-stand">Stand ' . date('d.m.Y H:i', $now) . ' · '
-                . $nValid . ' gültige Tage</span>' . $blPill . '</div>'
+                . $nValid . ' gültige Tage</span><label class="kc-pill blue" for="kc-t-info">ⓘ Erklärung</label>' . $blPill . '</div>'
             . '</header>';
 
         // ========== Obere Reihe ==========
@@ -3995,7 +3996,8 @@ CSS;
 
         $html .= '<section class="kc-card">'
             . '<div class="kc-h">EnPI · ' . self::E(self::MonthLabel(strtotime($lastKey . '-01'))) . ' <span>'
-                . ($cur ? $cur['nEval'] . ' von ' . $cur['n'] . ' Tagen bewertet' : '') . '</span></div>'
+                . ($cur ? $cur['nEval'] . ' von ' . $cur['n'] . ' Tagen bewertet · ' : '')
+                . '<label for="kc-t-info" style="cursor:pointer;color:#1d4ed8;font-weight:600">ⓘ Erklärung</label></span></div>'
             . '<div class="kc-label">EnPI-Index (Ist ÷ EnB normalisiert)</div>'
             . '<div class="kc-big" style="color:' . $idxColor . '">' . self::O($idx, 3) . '</div>'
             . '<div class="kc-bigsub">' . self::E($idxSub) . '</div>'
@@ -4033,6 +4035,7 @@ CSS;
                 . '</dl><div class="kc-issues">'
                 . '<div class="kc-issue info">1. EnB-Zeitraum im Formular wählen (repräsentativ, möglichst 12 Monate).</div>'
                 . '<div class="kc-issue info">2. „EnB berechnen“ → Gütekriterien prüfen → „EnB festschreiben“.</div>'
+                . '<label class="kc-issue ok" for="kc-t-info" style="cursor:pointer">ⓘ Schritt für Schritt erklärt – mit deinem Stand</label>'
                 . '</div></section>';
 
         } else {
@@ -4568,6 +4571,29 @@ CSS;
 .kc-alert { border-radius: 10px; padding: 10px 14px; background: #fee2e2; color: #b91c1c; font-weight: 600; margin-bottom: 10px; }
 .kc-cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
 @media (max-width: 900px) { .kc-cols2 { grid-template-columns: minmax(0, 1fr); } .kc-pop-box { padding: 0 12px 14px; } }
+
+/* EnPI-Erklärung */
+.kc-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.kc-step { display: flex; gap: 10px; background: #f8fafc; border-radius: 10px; padding: 10px 12px; color: #9aa3ad; }
+.kc-step i { font-style: normal; font-weight: 700; width: 26px; height: 26px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; flex: none; }
+.kc-step b { display: block; color: #54575A; }
+.kc-step span { font-size: 12.5px; }
+.kc-step.done { color: #54575A; } .kc-step.done i { background: #dcfce7; color: #166534; }
+.kc-step.active { background: #eff6ff; color: #54575A; box-shadow: inset 0 0 0 2px #93c5fd; } .kc-step.active i { background: #2563eb; color: #fff; }
+.kc-prog { height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 6px; }
+.kc-prog div { height: 100%; background: #2563eb; border-radius: 999px; }
+.kc-next { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: #fef9c3; color: #713f12; }
+.kc-lead { font-size: 14px; line-height: 1.55; background: #f8fafc; border-radius: 10px; padding: 12px 14px; }
+.kc-example { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.kc-example > div { background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
+.kc-example span { font-size: 12px; display: block; }
+.kc-example b { font-size: 16px; display: block; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.kc-example small { font-size: 12px; }
+.kc-example .res { background: #dcfce7; color: #166534; }
+.kc-gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.kc-gloss > div { background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
+.kc-gloss b { font-size: 15px; } .kc-gloss span { font-size: 12px; margin-left: 6px; }
+.kc-gloss p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
 
 /* Meldungen (Seitenspalte) */
 .kc-msgs { overflow: hidden; }
@@ -5430,6 +5456,154 @@ CSS;
 
         return $svg . '</svg><div class="kc-note">Steigende Kurve = Einsparung gegenüber der normalisierten EnB, fallende = Mehrverbrauch. '
             . 'Knicke zeigen den Zeitpunkt von Veränderungen (Maßnahmen, Leckagen, Fehlbedienung). Punkt anfahren = Tageswerte.</div>';
+    }
+
+
+    // ============================================
+    // 21. ENPI-ERKLÄRUNG (Info-Popup)
+    // ============================================
+
+    private function EnPIInfo(array $ev, ?array $bl, array $cusum): string
+    {
+        $start = $this->DateProp('BaselineStart');
+        $end = $this->DateProp('BaselineEnd');
+        $model = $this->ReadPropertyInteger('EnPIModel') === 1 ? 'regression' : 'ratio';
+        $k = $model === 'ratio' ? 1 : count($this->EnPIVarNames()) + 1;
+        $minN = $model === 'ratio' ? 14 : max(30, 10 * $k);
+        $today = date('Y-m-d', $this->Now());
+
+        $valid = array_filter($ev, static function ($e) {
+            return !empty($e['valid']);
+        });
+        $nValid = count($valid);
+        $inRange = ($start && $end) ? count(array_filter($valid, static function ($e) use ($start, $end) {
+            return $e['d'] >= $start && $e['d'] <= $end;
+        })) : 0;
+        $nReport = count($cusum);
+        $first = $valid ? date('d.m.Y', strtotime((string)array_key_first($valid))) : null;
+        $pct = min(100, (int)round(100 * $inRange / max(1, $minN)));
+
+        // ---------- Dein Stand ----------
+
+        $step = static function (bool $done, bool $active, string $title, string $text): string {
+            return '<div class="kc-step ' . ($done ? 'done' : ($active ? 'active' : '')) . '"><i>' . ($done ? '✓' : ($active ? '➜' : '○')) . '</i>'
+                . '<div><b>' . self::E($title) . '</b><span>' . $text . '</span></div></div>';
+        };
+
+        $s1 = $nValid > 0;
+        $s2 = $start !== null && $end !== null && $end >= $start;
+        $s3 = $s2 && $inRange >= $minN;
+        $s4 = $bl !== null;
+        $s5 = $s4 && $nReport > 0;
+
+        if (!$s1) {
+            $next = 'Abwarten: Der erste Produktionstag ist nach dem Ende der Nachtschicht (06:00) abgeschlossen.';
+        } elseif (!$s2) {
+            $next = 'Im Formular unter „EnPI nach ISO 50001 / ISO 50006“ Beginn und Ende des EnB-Zeitraums eintragen.';
+        } elseif (!$s3) {
+            $missing = $minN - $inRange;
+            $next = 'Daten sammeln: Es fehlen noch ' . $missing . ' gültige Tage im EnB-Zeitraum'
+                . ($end < $today ? ' – der Zeitraum ist schon vorbei, also Zeitraum verlängern oder Tageswerte importieren.' : ' (frühestens ca. ' . date('d.m.Y', strtotime('+' . ($missing + 1) . ' days', $this->Now())) . ').');
+        } elseif (!$s4) {
+            $next = $end >= $today
+                ? 'Genug Tage vorhanden. Nach dem Ende des Zeitraums (' . date('d.m.Y', strtotime($end)) . ') „EnB berechnen (Vorschau)“ und dann „EnB festschreiben“ drücken.'
+                : 'Jetzt in der Instanz „EnB berechnen (Vorschau)“ drücken, Gütekriterien prüfen und „EnB festschreiben“.';
+        } elseif (!$s5) {
+            $next = 'Die Bewertung beginnt mit dem ersten abgeschlossenen Tag nach dem ' . date('d.m.Y', strtotime($bl['end'])) . '.';
+        } else {
+            $next = 'Läuft. Monatlich Index und CUSUM ansehen, Maßnahmen mit Datum dokumentieren und die Ergebnisse ins Management-Review übernehmen.';
+        }
+
+        $h = '<div class="kc-psec">Dein Stand</div><div class="kc-steps">'
+            . $step($s1, !$s1, 'Tageswerte sammeln', $nValid . ' gültige Tage' . ($first ? ' seit ' . $first : '') . ' · ein Tag = Früh + Spät + Nacht, gültig ab ' . $this->ReadPropertyInteger('MinCoverage') . ' % Messzeit')
+            . $step($s2, $s1 && !$s2, 'EnB-Zeitraum festlegen', $s2 ? date('d.m.Y', strtotime($start)) . ' bis ' . date('d.m.Y', strtotime($end)) : 'noch nicht eingetragen')
+            . $step($s3, $s2 && !$s3, 'Genug Daten im Zeitraum', $inRange . ' von mindestens ' . $minN . ' gültigen Tagen'
+                . '<div class="kc-prog"><div style="width:' . $pct . '%"></div></div>')
+            . $step($s4, $s3 && !$s4, 'EnB festschreiben', $s4 ? self::E($bl['id']) . ' · ' . self::E(self::ModelFormula($bl)) : 'Knopf „EnB festschreiben“ in der Instanz')
+            . $step($s5, $s4 && !$s5, 'Bewerten', $s5 ? $nReport . ' Tage bewertet · Σ ' . self::N(end($cusum)[1], 0) . ' kWh' : 'ab dem Tag nach dem EnB-Zeitraum')
+            . '</div><div class="kc-next"><b>Nächster Schritt:</b> ' . self::E($next) . '</div>';
+
+        // ---------- In einem Satz ----------
+
+        $h .= '<div class="kc-psec">Worum geht es?</div><div class="kc-lead">Der EnPI beantwortet eine Frage: <b>Erzeugt die Druckluftstation '
+            . 'heute effizienter Druckluft als früher?</b> Ein fairer Vergleich ist nur bei gleicher Arbeit möglich. Wird an einem Tag mehr Druckluft '
+            . 'gebraucht, darf die Station auch mehr Strom verbrauchen. Deshalb vergleicht das Modul nicht einfach kWh, sondern '
+            . '<b>gemessene kWh mit den kWh, die die Station früher für dieselbe Liefermenge gebraucht hätte</b>.</div>';
+
+        // ---------- Beispiel ----------
+
+        if ($bl !== null && $bl['model'] === 'regression' && count($bl['vars']) === 1) {
+            $a = (float)$bl['coef'][0];
+            $b = (float)$bl['coef'][1];
+            $v = isset($bl['mean']['V']) ? round($bl['mean']['V'], -2) : 15000;
+            $src = 'deiner EnB ' . $bl['id'];
+        } elseif ($bl !== null && $bl['model'] === 'ratio') {
+            $a = 0.0;
+            $b = (float)$bl['spec'];
+            $v = isset($bl['mean']['V']) ? round($bl['mean']['V'], -2) : 15000;
+            $src = 'deiner EnB ' . $bl['id'];
+        } else {
+            $a = 300.0;
+            $b = 0.105;
+            $v = 15000;
+            $src = 'einem Beispielmodell (deine eigenen Werte erscheinen nach dem Festschreiben)';
+        }
+
+        $exp = $a + $b * $v;
+        $ist = round($exp * 0.95, -1);
+
+        $h .= '<div class="kc-psec">Ein Rechenbeispiel <span>mit ' . self::E($src) . '</span></div><div class="kc-example">'
+            . '<div><span>1 · Modell aus der Vergangenheit</span><b>E = ' . self::N($a, 0) . ' kWh + ' . self::N($b, 4) . ' kWh/m³ × V</b>'
+                . '<small>' . self::N($a, 0) . ' kWh fallen pro Tag immer an (Leerlauf, Leckagen, Trockner), dazu ' . self::N($b, 4) . ' kWh je m³ Druckluft.</small></div>'
+            . '<div><span>2 · Heute geliefert</span><b>V = ' . self::N($v, 0) . ' m³</b><small>Liefermenge des Tages (Volumenzähler)</small></div>'
+            . '<div><span>3 · Früher hätte das gekostet</span><b>' . self::N($exp, 0) . ' kWh</b><small>„E erwartet“ = ' . self::N($a, 0) . ' + ' . self::N($b, 4) . ' × ' . self::N($v, 0) . '</small></div>'
+            . '<div><span>4 · Heute gemessen</span><b>' . self::N($ist, 0) . ' kWh</b><small>Stromzähler</small></div>'
+            . '<div class="res"><span>5 · Ergebnis</span><b>Index ' . self::N($ist / $exp, 3) . ' · Einsparung ' . self::N($exp - $ist, 0) . ' kWh</b>'
+                . '<small>Index = gemessen ÷ erwartet. Unter 1 = besser als früher, über 1 = schlechter.</small></div>'
+            . '</div>';
+
+        // ---------- Begriffe ----------
+
+        $terms = [
+            ['EnPI', 'Energieleistungskennzahl', 'Die Kennzahl, mit der die Effizienz gemessen wird. Hier: der EnPI-Index und die spezifische Energie in kWh/m³.'],
+            ['EnB', 'Energetische Ausgangsbasis', 'Ein Zeitraum aus der Vergangenheit (z. B. 12 Monate) und das daraus berechnete Modell. Er ist der Maßstab für alle späteren Vergleiche.'],
+            ['Relevante Variable', 'was den Verbrauch treibt', 'Bei Druckluft vor allem die Liefermenge V. Optional die Temperatur T, wenn sie nachweisbar Einfluss hat.'],
+            ['Normalisierung', 'fair vergleichen', 'Die EnB wird auf die Bedingungen von heute umgerechnet (gleiche Liefermenge). Dadurch zählen nur echte Effizienzänderungen.'],
+            ['kWh/m³', 'spezifische Energie', 'Strom je Kubikmeter Druckluft. Einfach zu verstehen, berücksichtigt aber den Grundverbrauch nicht – deshalb zusätzlich der Index.'],
+            ['Index', 'Ist ÷ erwartet', '0,95 heißt: 5 % weniger Strom als die EnB für dieselbe Liefermenge erwarten lässt. 1,03 heißt: 3 % mehr.'],
+            ['Einsparung', 'erwartet − Ist', 'Die eingesparten kWh gegenüber der EnB. Negativ = Mehrverbrauch.'],
+            ['CUSUM', 'kumulierte Summe', 'Die Einsparungen Tag für Tag aufaddiert. Steigt die Linie, wird gespart. Ein Knick zeigt, wann sich etwas geändert hat.'],
+            ['Gültiger Tag', 'Datenqualität', 'Alle drei Schichten erfasst, mindestens ' . $this->ReadPropertyInteger('MinCoverage') . ' % Messzeit, kein Zählersprung. Nur gültige Tage zählen.'],
+            ['R²', 'Bestimmtheitsmaß', 'Wie gut das Modell die Tageswerte erklärt (0 bis 1). Ab ' . self::N($this->ReadPropertyFloat('MinR2'), 2) . ' gilt das Modell als brauchbar.'],
+            ['CV(RMSE)', 'typische Abweichung', 'Wie weit die Tage im Mittel vom Modell abweichen, in % des Tagesverbrauchs. Höchstens ' . self::N($this->ReadPropertyFloat('MaxCV'), 0) . ' %.'],
+            ['t-Wert', 'Signifikanz', 'Zeigt, ob eine Variable wirklich Einfluss hat. |t| ≥ 2 heißt ja (etwa 95 % Sicherheit), sonst wird sie weggelassen.'],
+            ['Statische Faktoren', 'was gleich bleiben soll', 'Drucksollwert, Anzahl Kompressoren, Schichtmodell, Messquellen. Ändern sie sich dauerhaft ohne Effizienzgrund, muss die EnB angepasst werden.'],
+        ];
+
+        $h .= '<div class="kc-psec">Die Begriffe</div><div class="kc-gloss">';
+
+        foreach ($terms as [$t, $sub, $txt]) {
+            $h .= '<div><b>' . self::E($t) . '</b><span>' . self::E($sub) . '</span><p>' . self::E($txt) . '</p></div>';
+        }
+
+        $h .= '</div>';
+
+        // ---------- Diagramme und Regeln ----------
+
+        $h .= '<div class="kc-cols2"><div><div class="kc-psec">So liest du die Diagramme</div><div class="kc-lead">'
+            . '<b>E über V je Tag:</b> Jeder Punkt ist ein Tag. Die graue Linie ist das EnB-Modell. Grüne Punkte '
+            . '<i>unter</i> der Linie = weniger Strom als erwartet, rote <i>darüber</i> = mehr. Liegen viele Punkte weit weg, passt das Modell schlecht.<br><br>'
+            . '<b>CUSUM:</b> Steigende Linie = es wird laufend gespart. Waagerecht = wie früher. Fallend = Mehrverbrauch, etwa durch eine neue Leckage, '
+            . 'einen höheren Druck oder einen Kompressor, der unnötig im Leerlauf läuft. Der Knickpunkt zeigt das Datum.</div></div>'
+            . '<div><div class="kc-psec">Was zählt als Verbesserung?</div><div class="kc-lead">'
+            . '<b>Ja, das soll der EnPI zeigen:</b> Druck senken, Leckagen beheben, Leerlauf verringern, bessere Regelung, effizienterer Kompressor.<br><br>'
+            . '<b>Nein, das verfälscht den Vergleich:</b> dauerhaft mehr Druckbedarf durch neue Maschinen, anderer Messpunkt, Umbau der Station '
+            . 'ohne Effizienzziel. Dann EnB anpassen (neuer Zeitraum, „EnB festschreiben“) – das Modul protokolliert den Wechsel mit Begründung im Ereignisprotokoll.<br><br>'
+            . '<b>Tipp:</b> Jede Maßnahme mit Datum notieren. Dann lässt sich der Knick in der CUSUM-Kurve eindeutig zuordnen.</div></div></div>'
+            . '<div class="kc-note">Grundlage: DIN EN ISO 50001:2018 (EnPI, EnB, Normalisierung) und ISO 50006:2023 (Leitfaden zu EnPI und EnB). '
+            . 'Alle Tageswerte stehen mit EnB-ID im CSV-Journal (Symcon-Verzeichnis /enpi) – das ist der Nachweis für Audits.</div>';
+
+        return $h;
     }
 
 }

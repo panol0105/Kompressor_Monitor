@@ -113,6 +113,7 @@ Hinweis: Wird das HTML neu geschrieben (Standard alle 60 s), schließt ein offen
 | Kompressor-Kachel | Statusbits, Messwerte, Leistung + Zustandsband 24 h, Kennzahlen Schicht/Monat (inkl. Stunden je Zustand, Lastspiele), Meldungen des Kompressors |
 | Meldungen, Pill „Störungen“ | aktive Meldungen und Protokoll (kommt/geht, Dauer, letzte 300 Einträge) |
 | EnPI-Bericht: Streudiagramm, CUSUM | große Diagramme mit Achsen und Tageswerten beim Überfahren |
+| EnPI-Bericht: „ⓘ Erklärung“ | leicht verständliche Erklärung: eigener Stand mit Fortschritt und nächstem Schritt, Rechenbeispiel mit der eigenen EnB, Begriffe, Lesehilfe für die Diagramme, was als Verbesserung zählt |
 
 ### Meldungen
 
